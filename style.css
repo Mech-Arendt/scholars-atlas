@@ -565,3 +565,13 @@ html,body{background:#dae0d7}
  .calendar-day small{font-size:10px}
 }
 @media(max-width:355px){.calendar-day,.calendar-blank{height:39px;min-height:39px}}
+
+/* Document OCR is a quiet extension of the existing intake sheet. */
+.ocr-progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:6px;margin:18px auto 12px;accent-color:#82936f;max-width:300px;border:0;border-radius:3px;background:#e1ded0;overflow:hidden}
+.ocr-progress::-webkit-progress-bar{background:#e1ded0}
+.ocr-progress::-webkit-progress-value{background:#82936f}
+.ocr-progress::-moz-progress-bar{background:#82936f}
+.ocr-skip{margin:18px auto 0;max-width:300px;font-size:13px}
+.ocr-result{margin:14px 0}
+.ocr-result .fine{margin:8px 0}
+.ocr-result textarea{margin:8px 0 3px;resize:vertical;background:#faf7ef;color:#393d35;font-size:14px;line-height:1.6;white-space:pre-wrap}

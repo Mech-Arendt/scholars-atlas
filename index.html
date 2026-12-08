@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#233a38">
-<title>知の地図 | Scholar's Atlas</title><meta name="description" content="学んだことが、世界を広げる。"><link rel="stylesheet" href="style.css">
+<title>知の地図 | Scholar's Atlas</title><meta name="description" content="学んだことが、世界を広げる。"><link rel="stylesheet" href="style.css?v=ocr1">
 </head>
 <body>
 <div id="app" class="app">
@@ -19,7 +19,7 @@
 <section id="library" class="screen page archive-page">
 <header class="tab-heading archive-heading"><div><p class="tab-kicker">学術文献の収蔵庫</p><h2>文献資料庫</h2><p class="tab-lead">学びの成果を読み返す場所。</p></div><span class="tab-art" aria-hidden="true"><img src="icon-reading-room.svg" alt=""></span></header>
 <div class="archive-tools">
- <div class="archive-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.3" cy="10.3" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m15 15 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="query" type="search" placeholder="資料名・タグで検索" aria-label="文献を検索"></div>
+ <div class="archive-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.3" cy="10.3" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m15 15 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="query" type="search" placeholder="資料名・タグ・本文で検索" aria-label="文献を検索"></div>
  <div class="archive-toolbar"><select id="filter" aria-label="研究分野"><option value="">すべての分野</option></select><div class="archive-view" role="group" aria-label="文献の表示形式"><button id="shelf-view" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v14H4zM14 4h6v14h-6zM3 20h18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>資料棚</button><button id="index-view" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>目録</button></div></div>
 </div>
 <div class="catalogue-heading"><h3>収蔵文献</h3><span id="archive-count" aria-live="polite">0 冊</span></div><div id="documents" class="document-list"></div>
@@ -46,5 +46,5 @@
 <div id="reader" class="reader" hidden></div>
 <div id="toast" class="toast" hidden aria-live="polite"></div>
 <input id="file-picker" type="file" accept="image/*" multiple hidden><input id="camera-picker" type="file" accept="image/*" capture="environment" hidden>
-<script src="world.js"></script><script src="app.js"></script>
+<script src="world.js"></script><script src="ocr.js?v=1"></script><script src="app.js?v=ocr1"></script>
 </body></html>
