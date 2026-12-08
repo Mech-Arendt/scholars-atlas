@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#233a38">
-<title>知の地図 | Scholar's Atlas</title><meta name="description" content="学んだことが、世界を広げる。"><link rel="stylesheet" href="style.css?v=scan2">
+<title>知の地図 | Scholar's Atlas</title><meta name="description" content="学んだことが、世界を広げる。"><link rel="stylesheet" href="style.css?v=merge1">
 </head>
 <body>
 <div id="app" class="app">
@@ -22,7 +22,7 @@
  <div class="archive-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.3" cy="10.3" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m15 15 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="query" type="search" placeholder="資料名・タグ・本文で検索" aria-label="文献を検索"></div>
  <div class="archive-toolbar"><select id="filter" aria-label="研究分野"><option value="">すべての分野</option></select><div class="archive-view" role="group" aria-label="文献の表示形式"><button id="shelf-view" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v14H4zM14 4h6v14h-6zM3 20h18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>資料棚</button><button id="index-view" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>目録</button></div></div>
 </div>
-<div class="catalogue-heading"><h3>収蔵文献</h3><span id="archive-count" aria-live="polite">0 冊</span></div><div id="documents" class="document-list"></div>
+<div class="catalogue-heading archive-list-heading"><h3>収蔵文献</h3><span id="archive-count" aria-live="polite">0 冊</span><button type="button" class="merge-volumes" id="merge-volumes" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9v14H5zM9 2h10v16M3 21h17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>文献をまとめる</button></div><div id="documents" class="document-list"></div>
 </section>
 <section id="journal" class="screen page journal-page">
 <header class="tab-heading journal-heading"><div><p class="tab-kicker">日々の学問の記録</p><h2>研究日誌</h2><p class="tab-lead">一つ一つの研究が、世界の歴史になる。</p></div><span class="tab-art" aria-hidden="true"><img src="icon-diary-desk.svg" alt=""></span></header>
@@ -46,5 +46,5 @@
 <div id="reader" class="reader" hidden></div>
 <div id="toast" class="toast" hidden aria-live="polite"></div>
 <input id="file-picker" type="file" accept="image/*" multiple hidden><input id="camera-picker" type="file" accept="image/*" capture="environment" hidden>
-<script src="world.js"></script><script src="scanner.js?v=2"></script><script src="app.js?v=scan2"></script>
+<script src="world.js"></script><script src="scanner.js?v=2"></script><script src="merge.js?v=1"></script><script src="app.js?v=merge1"></script>
 </body></html>

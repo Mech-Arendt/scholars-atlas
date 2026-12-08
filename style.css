@@ -607,3 +607,33 @@ html,body{background:#dae0d7}
 .scan-result-frame{position:relative}
 .scan-compare{position:absolute;right:9px;bottom:9px;min-height:36px;background:#fbf8edee;color:#3e594a;border:1px solid #778b73;border-radius:3px;padding:7px 10px;font-size:12px;font-weight:500}
 .scan-compare[aria-pressed=true]{background:#3d594c;color:#f7f1da}
+
+/* A restrained bookbinding workflow, matching the existing archive. */
+.archive-list-heading{gap:9px;flex-wrap:nowrap}
+.archive-list-heading #archive-count{white-space:nowrap;flex:1}
+.archive-list-heading .merge-volumes{display:flex;align-items:center;gap:5px;min-height:40px;padding:5px 4px 5px 9px;border-bottom:1px solid #a9b7a1;color:#47654e;font-size:12px;white-space:nowrap}
+.merge-volumes svg{height:19px;width:19px}
+.merge-volumes:disabled{opacity:.38}
+.merge-lead{margin-bottom:13px;line-height:1.7}
+.merge-search{margin-bottom:10px}
+.merge-select-list,.merge-order-list{border-top:1px solid #c8d1bd;margin-bottom:12px}
+.merge-option{display:grid;grid-template-columns:24px 44px minmax(0,1fr);align-items:center;gap:12px;min-height:79px;border-bottom:1px solid #c8d1bd;padding:8px 2px;cursor:pointer}
+.merge-option:has(input:checked){background:#e4e9d8}
+.merge-option input{width:20px;height:20px;margin:0;accent-color:#527057;cursor:pointer}
+.merge-option img,.merge-order-row img{width:44px;height:57px;object-fit:contain;background:#e4dfc8;border:1px solid #b6bba4}
+.merge-option strong,.merge-order-info strong{display:block;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;color:#344f40;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.merge-option small,.merge-order-info small{display:block;color:#72836c;font-size:11px;line-height:1.5;margin-top:4px}
+.merge-footer{position:sticky;bottom:-25px;padding:12px 0;background:var(--paper);z-index:2;border-top:1px solid #c8d1bd}
+.merge-count{text-align:center;color:#496c52;font-size:13px;margin-bottom:10px;font-weight:500}
+.merge-footer .text-action{margin:10px auto 0;min-height:36px;text-align:center}
+.merge-order-row{display:grid;grid-template-columns:22px 44px minmax(0,1fr) 78px;gap:9px;align-items:center;min-height:78px;border-bottom:1px solid #c8d1bd;padding:9px 0}
+.merge-number{font:18px Georgia,serif;color:#7e8f72;text-align:center}
+.merge-arrows{display:flex;gap:5px}
+.merge-arrows button{height:38px;width:36px;min-height:38px;border:1px solid #aebda6;border-radius:3px;font-size:19px;color:#4d6d54}
+.merge-arrows button:disabled{opacity:.25}
+.merge-notice{padding:11px 0;border-top:1px solid #c8d1bd;line-height:1.7}
+.merge-history-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;min-height:55px;padding:9px 3px;border-bottom:1px solid #c8d1bd;font-size:13px}
+.merge-history-list button strong,.merge-history-list button small{display:block;overflow-wrap:anywhere}
+.merge-history-list button small{font-size:11px;color:#72836c;margin-top:4px}
+.merge-history-list button>span:last-child{white-space:nowrap;font:12px Georgia,serif;color:#627f5e}
+@media(max-width:355px){.archive-list-heading .merge-volumes{font-size:11px;gap:2px}.archive-list-heading{gap:5px}.merge-order-row{grid-template-columns:16px 37px minmax(0,1fr) 65px;gap:5px}.merge-arrows button{width:30px}.merge-order-row img{width:37px}}

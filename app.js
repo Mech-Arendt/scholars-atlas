@@ -12,7 +12,7 @@ function uid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)
 function flash(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3400)}
 function loadDB(){return new Promise((resolve,reject)=>{const q=indexedDB.open('scholars-atlas-local-v1',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('docs',{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 function dbRequest(mode,fn){return new Promise((resolve,reject)=>{const tx=db.transaction('docs',mode);const result=fn(tx.objectStore('docs'));tx.oncomplete=()=>resolve(result.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('保存できませんでした'))})}
-function counts(){let out={};for(const r of records)out[r.field]=(out[r.field]||0)+1;return out}
+function counts(){return VolumeMerge.counts(records)}
 function totalXP(){return records.reduce((s,r)=>s+r.xp,0)}
 function level(xp=totalXP()){return 1+Math.floor(xp/100)}
 function rank(l=level()){return l>=25?'学術院長':l>=15?'主任研究員':l>=7?'研究員':l>=3?'研究助手':'研究生'}
@@ -22,7 +22,7 @@ function updateWorld(){
  const ct=counts(),num=Object.keys(ct).length,bonus=activeCombos(ct).length;
  $('map').innerHTML=worldMarkup(ct);
  $('map-progress').textContent=num+' / '+FIELDS.length+' 地域発見'+(bonus?' ＋'+bonus+' 島':'');
- const recent=records[0];
+ const recent=VolumeMerge.entries(records).sort((a,b)=>b.date-a.date)[0];
  $('world-note').innerHTML=recent?'<span class="tiny-seal">✦</span><div><b>'+esc(getField(recent.field).facility)+'に文献が収蔵されました</b><p>'+esc(recent.title)+'　・　+'+recent.xp+' EXP</p></div>':'<span class="tiny-seal">✦</span><div><b>研究を始めよう</b><p>ノートを取り込むと、新しい土地が姿を現します。</p></div>';
  applyCamera();
 }
@@ -34,11 +34,13 @@ $('query').oninput=renderLibrary;$('filter').onchange=renderLibrary;
 let archiveMode='shelf';
 $('shelf-view').onclick=()=>{archiveMode='shelf';renderLibrary()};
 $('index-view').onclick=()=>{archiveMode='index';renderLibrary()};
+$('merge-volumes').onclick=beginMerge;
 function disposeList(){listURLs.forEach(URL.revokeObjectURL);listURLs=[]}
 function renderLibrary(){
  disposeList();
  const q=$('query').value.toLowerCase().trim(),filter=$('filter').value;
- const rows=records.filter(r=>(!filter||r.field===filter)&&(!q||[r.title,getField(r.field).name,...(r.tags||[]),r.note||'',r.ocrText||''].join(' ').toLowerCase().includes(q)));
+ const rows=records.filter(r=>(!filter||VolumeMerge.disciplines(r).includes(filter))&&(!q||[r.title,...VolumeMerge.disciplines(r).map(id=>getField(id).name),...VolumeMerge.history(r).map(c=>c.title),...(r.tags||[]),r.note||'',r.ocrText||''].join(' ').toLowerCase().includes(q)));
+ $('merge-volumes').disabled=records.length<2;
  $('archive-count').textContent=(rows.length!==records.length?rows.length+' / '+records.length:records.length)+' 冊';
  $('shelf-view').setAttribute('aria-pressed',String(archiveMode==='shelf'));
  $('index-view').setAttribute('aria-pressed',String(archiveMode==='index'));
@@ -64,13 +66,13 @@ const dateKey=d=>{const v=new Date(d);return v.getFullYear()+'-'+String(v.getMon
 let journalMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),journalDay=null;
 function renderJournal(){
  const yr=journalMonth.getFullYear(),mo=journalMonth.getMonth(),now=new Date(),today=dateKey(now);
- const monthRows=records.filter(r=>{const d=new Date(r.date);return d.getFullYear()===yr&&d.getMonth()===mo});
+ const monthRows=VolumeMerge.entries(records).filter(r=>{const d=new Date(r.date);return d.getFullYear()===yr&&d.getMonth()===mo});
  const dayMap={};monthRows.forEach(r=>{const k=dateKey(r.date);(dayMap[k]||=[]).push(r)});
  const activeDays=Object.keys(dayMap).length,xp=monthRows.reduce((s,r)=>s+r.xp,0),numDays=new Date(yr,mo+1,0).getDate(),offset=new Date(yr,mo,1).getDay();
  const buttons=Array.from({length:offset},()=>'<span class="calendar-blank" aria-hidden="true"></span>');
  for(let day=1;day<=numDays;day++){
    const k=dateKey(new Date(yr,mo,day)),n=dayMap[k]?.length||0,isToday=k===today,isSelected=k===journalDay;
-   buttons.push('<button type="button" class="calendar-day'+(n?' has-entry':'')+(isToday?' is-today':'')+(isSelected?' is-selected':'')+'" data-calendar-date="'+k+'" aria-label="'+(mo+1)+'月'+day+'日、研究文献'+n+'冊'+(isToday?'、今日':'')+'" aria-pressed="'+isSelected+'"><span>'+day+'</span>'+(n?'<i class="calendar-stamp" aria-hidden="true"></i><small>'+n+'</small>':'<small aria-hidden="true">&nbsp;</small>')+'</button>');
+   buttons.push('<button type="button" class="calendar-day'+(n?' has-entry':'')+(isToday?' is-today':'')+(isSelected?' is-selected':'')+'" data-calendar-date="'+k+'" aria-label="'+(mo+1)+'月'+day+'日、研究記録'+n+'件'+(isToday?'、今日':'')+'" aria-pressed="'+isSelected+'"><span>'+day+'</span>'+(n?'<i class="calendar-stamp" aria-hidden="true"></i><small>'+n+'</small>':'<small aria-hidden="true">&nbsp;</small>')+'</button>');
  }
  while(buttons.length%7)buttons.push('<span class="calendar-blank" aria-hidden="true"></span>');
  const nextDisabled=yr>now.getFullYear()||(yr===now.getFullYear()&&mo>=now.getMonth());
@@ -78,34 +80,34 @@ function renderJournal(){
  const daysSorted=[...new Set(selectedRows.map(r=>dateKey(r.date)))].sort().reverse();
  const logMarkup=daysSorted.map(k=>{
    const [y,m,d]=k.split('-').map(Number),entries=selectedRows.filter(r=>dateKey(r.date)===k);
-   return '<section class="diary-day-group"><header><span class="diary-date"><strong>'+d+'</strong><span>'+m+'月<br>'+['日','月','火','水','木','金','土'][new Date(y,m-1,d).getDay()]+'曜</span></span><span class="diary-day-count">'+entries.length+' 冊の記録</span></header><div class="diary-entries">'+entries.map(r=>'<button class="diary-entry" data-record="'+esc(r.id)+'"><span class="diary-entry-ink" style="--subject-ink:'+getField(r.field).color+'"></span><span><strong>'+esc(r.title)+'</strong><small>'+esc(getField(r.field).name)+(r.sample?' ・ サンプル':'')+'</small></span><span class="diary-xp">+'+r.xp+' EXP</span></button>').join('')+'</div></section>';
+   return '<section class="diary-day-group"><header><span class="diary-date"><strong>'+d+'</strong><span>'+m+'月<br>'+['日','月','火','水','木','金','土'][new Date(y,m-1,d).getDay()]+'曜</span></span><span class="diary-day-count">'+entries.length+' 件の記録</span></header><div class="diary-entries">'+entries.map(r=>'<button class="diary-entry" data-record="'+esc(r.id)+'" data-record-page="'+r.start+'"><span class="diary-entry-ink" style="--subject-ink:'+getField(r.field).color+'"></span><span><strong>'+esc(r.title)+'</strong><small>'+esc(getField(r.field).name)+(r.merged?' ・ 統合文献':'')+(r.sample?' ・ サンプル':'')+'</small></span><span class="diary-xp">+'+r.xp+' EXP</span></button>').join('')+'</div></section>';
  }).join('');
  const fields=FIELDS.map(f=>({f,n:monthRows.filter(r=>r.field===f.id).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
  $('journal-content').innerHTML=
  '<div class="journal-calendar"><div class="calendar-top"><button class="calendar-step" id="journal-prev" aria-label="前の月">‹</button><h3><span>'+yr+'年</span> '+(mo+1)+'月</h3><button class="calendar-step" id="journal-next" aria-label="次の月" '+(nextDisabled?'disabled':'')+'>›</button><button id="journal-today" class="calendar-today">今月</button></div><div class="calendar-grid">'+['日','月','火','水','木','金','土'].map((d,i)=>'<div class="weekday '+(i===0?'sunday':'')+'">'+d+'</div>').join('')+buttons.join('')+'</div><div class="calendar-legend"><span><i></i> 研究を記録した日</span><span aria-live="polite">'+(journalDay?(Number(journalDay.split('-')[1])+'月'+Number(journalDay.split('-')[2])+'日を選択中'):'日付を選ぶと記録を表示')+'</span></div></div>'+
- '<div class="month-ledger" aria-label="今月の研究集計"><div><span>研究した日</span><strong>'+activeDays+'<small>日</small></strong></div><div><span>文献</span><strong>'+monthRows.length+'<small>冊</small></strong></div><div><span>獲得経験値</span><strong>'+xp+'<small>EXP</small></strong></div></div>'+
- '<div class="catalogue-heading journal-log-heading"><h3>'+(journalDay?(Number(journalDay.split('-')[1])+'月'+Number(journalDay.split('-')[2])+'日の研究'):'今月の研究記録')+'</h3>'+(journalDay?'<button type="button" id="journal-all" class="text-action">月全体</button>':'<span>'+monthRows.length+' 冊</span>')+'</div>'+
+ '<div class="month-ledger" aria-label="今月の研究集計"><div><span>研究した日</span><strong>'+activeDays+'<small>日</small></strong></div><div><span>研究記録</span><strong>'+monthRows.length+'<small>件</small></strong></div><div><span>獲得経験値</span><strong>'+xp+'<small>EXP</small></strong></div></div>'+
+ '<div class="catalogue-heading journal-log-heading"><h3>'+(journalDay?(Number(journalDay.split('-')[1])+'月'+Number(journalDay.split('-')[2])+'日の研究'):'今月の研究記録')+'</h3>'+(journalDay?'<button type="button" id="journal-all" class="text-action">月全体</button>':'<span>'+monthRows.length+' 件</span>')+'</div>'+
  (logMarkup||'<div class="diary-empty"><span class="diary-empty-icon">'+icon('journal')+'</span><p>'+(journalDay?'この日の研究記録はありません。':'この月の研究記録はまだありません。')+'</p>'+(journalDay===today||(!journalDay&&yr===now.getFullYear()&&mo===now.getMonth())?'<button class="text-action" id="diary-add">研究を記録する</button>':'')+'</div>')+
  '<div class="catalogue-heading journal-fields-heading"><h3>学問別の蓄積</h3><span>今月</span></div>'+
- (fields.length?'<div class="discipline-list">'+fields.map(({f,n})=>'<div class="discipline-row"><span>'+esc(f.name)+'</span><span class="discipline-track"><i style="width:'+100*n/Math.max(1,monthRows.length)+'%;background:'+f.color+'"></i></span><strong>'+n+' 冊</strong></div>').join('')+'</div>':'<p class="fine no-fields">文献の登録に応じて、研究した分野がここに記録されます。</p>');
+ (fields.length?'<div class="discipline-list">'+fields.map(({f,n})=>'<div class="discipline-row"><span>'+esc(f.name)+'</span><span class="discipline-track"><i style="width:'+100*n/Math.max(1,monthRows.length)+'%;background:'+f.color+'"></i></span><strong>'+n+' 件</strong></div>').join('')+'</div>':'<p class="fine no-fields">文献の登録に応じて、研究した分野がここに記録されます。</p>');
  $('journal-prev').onclick=()=>{journalMonth=new Date(yr,mo-1,1);journalDay=null;renderJournal()};
  $('journal-next').onclick=()=>{journalMonth=new Date(yr,mo+1,1);journalDay=null;renderJournal()};
  $('journal-today').onclick=()=>{journalMonth=new Date(now.getFullYear(),now.getMonth(),1);journalDay=null;renderJournal()};
  $('journal-content').querySelectorAll('[data-calendar-date]').forEach(b=>b.onclick=()=>{journalDay=journalDay===b.dataset.calendarDate?null:b.dataset.calendarDate;renderJournal()});
  if($('journal-all'))$('journal-all').onclick=()=>{journalDay=null;renderJournal()};
  if($('diary-add'))$('diary-add').onclick=showUpload;
- $('journal-content').querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>openDoc(b.dataset.record));
+ $('journal-content').querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>openDoc(b.dataset.record,Number(b.dataset.recordPage)||0));
 }
 const RANK_STAGES=[{lv:1,name:'研究生'},{lv:3,name:'研究助手'},{lv:7,name:'研究員'},{lv:15,name:'主任研究員'},{lv:25,name:'学術院長'}];
 function renderProfile(){
- const ct=counts(),lv=level(),xp=totalXP(),stages=RANK_STAGES,stage=stages.filter(x=>lv>=x.lv).at(-1),next=stages.find(x=>x.lv>lv),discovered=Object.keys(ct).length,days=new Set(records.map(r=>dateKey(r.date))).size,expanded=Object.values(ct).filter(n=>n>=3).length,islands=activeCombos(ct).length,pages=records.reduce((s,r)=>s+r.pages.length,0);
+ const ct=counts(),lv=level(),xp=totalXP(),stages=RANK_STAGES,stage=stages.filter(x=>lv>=x.lv).at(-1),next=stages.find(x=>x.lv>lv),discovered=Object.keys(ct).length,days=new Set(VolumeMerge.entries(records).map(r=>dateKey(r.date))).size,expanded=Object.values(ct).filter(n=>n>=3).length,islands=activeCombos(ct).length,pages=records.reduce((s,r)=>s+r.pages.length,0);
  const seal='<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M50 5c8 4 14 2 20 8 7 5 15 6 18 15s6 16 2 23c2 9-1 17-8 22-3 9-10 12-19 14-6 6-17 6-24 1-11 1-20-5-23-13-9-3-13-13-10-22-4-8-1-17 6-23C12 20 23 12 35 12Z"/><circle cx="50" cy="50" r="34"/><path d="M30 37q11-1 20 6 8-7 20-6v25q-10-3-20 7-9-9-20-7Zm20 6v26M35 43l10 5m-10 3 10 5m10-8 10-5m-10 13 10-5M49 18v7m-4-3h9"/><path d="M23 62q-8-5-6-12m10 21q-10-2-12-10m62 1q8-5 6-12m-10 21q10-2 12-10"/></g></svg>';
  $('profile-content').innerHTML=
  '<section class="research-credential"><header><span>学術院 研究者証</span><span class="credential-level">Lv. '+lv+'</span></header><div class="credential-main"><div class="credential-emblem">'+seal+'</div><div><span class="credential-rank-label">現在の称号</span><h3>'+esc(stage.name)+'</h3><p>累計 '+xp+' EXP</p></div></div><div class="credential-progress"><div><span>次のレベルまで</span><b>'+(100-xp%100)+' EXP</b></div><span class="credential-track"><i style="width:'+(xp%100)+'%"></i></span><small>'+(xp%100)+' / 100 EXP</small></div></section>'+
  '<div class="profile-ledger"><div><span>収蔵文献</span><strong>'+records.length+' <small>冊</small></strong></div><div><span>研究したページ</span><strong>'+pages+' <small>枚</small></strong></div><div><span>活動した日数</span><strong>'+days+' <small>日</small></strong></div><div><span>発見した学問地域</span><strong>'+discovered+' <small>/ '+FIELDS.length+'</small></strong></div></div>'+
  '<section class="profile-rank-section"><div class="catalogue-heading"><h3>次の称号</h3><span></span></div>'+
  (next?'<div class="next-rank"><span class="next-rank-name">'+esc(next.name)+'</span><span>Lv. '+next.lv+' で取得</span></div><div class="rank-scale" aria-label="称号の進捗">'+stages.map(s=>'<div class="rank-stage '+(s.lv<=lv?'reached':'')+(s.lv===stage.lv?' current-rank':'')+'"><i></i><span>Lv.'+s.lv+'</span><small>'+esc(s.name)+'</small></div>').join('')+'</div><p class="fine rank-requirement">称号取得まであと '+((next.lv-1)*100-xp)+' EXP</p>':'<p class="fine rank-requirement">最高位の称号「学術院長」に到達しています。</p>')+'</section>'+
- '<section class="profile-milestones"><div class="catalogue-heading"><h3>世界への足跡</h3><span></span></div><div class="milestone-rows"><div><span class="milestone-mark">'+icon('map')+'</span><span><strong>学問地域の発見</strong><small>文献の登録で新しい土地が開かれます。</small></span><b>'+discovered+' 地域</b></div><div><span class="milestone-mark">'+icon('book')+'</span><span><strong>研究施設の発展</strong><small>同じ分野の研究を3冊以上収蔵した施設。</small></span><b>'+expanded+' 施設</b></div><div><span class="milestone-mark">'+icon('seal')+'</span><span><strong>学際研究の島</strong><small>複数の学問がつながって生まれた島。</small></span><b>'+islands+' 島</b></div></div><button class="secondary" id="profile-world">世界地図を見る</button></section>'+
+ '<section class="profile-milestones"><div class="catalogue-heading"><h3>世界への足跡</h3><span></span></div><div class="milestone-rows"><div><span class="milestone-mark">'+icon('map')+'</span><span><strong>学問地域の発見</strong><small>文献の登録で新しい土地が開かれます。</small></span><b>'+discovered+' 地域</b></div><div><span class="milestone-mark">'+icon('book')+'</span><span><strong>研究施設の発展</strong><small>同じ分野で3件以上の研究を記録した施設。</small></span><b>'+expanded+' 施設</b></div><div><span class="milestone-mark">'+icon('seal')+'</span><span><strong>学際研究の島</strong><small>複数の学問がつながって生まれた島。</small></span><b>'+islands+' 島</b></div></div><button class="secondary" id="profile-world">世界地図を見る</button></section>'+
  '<section class="profile-settings"><div class="catalogue-heading"><h3>研究資料の管理</h3></div><div class="settings-list"><button id="profile-add"><span>資料を取り込む</span><span class="setting-mark">＋</span></button><button id="export-btn"><span>研究記録をバックアップ</span><span class="setting-mark">↓</span></button><button id="restore-btn"><span>バックアップを復元</span><span class="setting-mark">↑</span></button></div><p class="fine">文献の原本と文献版、進捗はこのブラウザに保存されます。スキャン処理は端末内で行い、画像は外部へ送信されません。ブラウザのデータを消去する前に、バックアップを作成してください。</p></section>';
  $('profile-world').onclick=()=>setTab('world');
  $('profile-add').onclick=showUpload;$('export-btn').onclick=exportBackup;
@@ -113,7 +115,75 @@ function renderProfile(){
 }
 function refresh(){records.sort((a,b)=>b.date-a.date);renderHeader();updateWorld();if(currentTab==='library')renderLibrary();if(currentTab==='journal')renderJournal();if(currentTab==='profile')renderProfile()}
 function openSheet(html){$('sheet-content').innerHTML=html;$('overlay').hidden=false;$('sheet').hidden=false;$('sheet-content').scrollTop=0}
-function closeSheet(force=false){if(busy&&!force)return;$('sheet').hidden=true;$('overlay').hidden=true;pending=null;discardPreview()}
+function closeSheet(force=false){if(busy&&!force)return;$('sheet').hidden=true;$('overlay').hidden=true;pending=null;discardPreview();mergeState=null;disposeMerge()}
+// Binding volumes never destroys their page blobs or underlying research entries.
+let mergeState=null,mergeURLs=[];
+function disposeMerge(){mergeURLs.forEach(URL.revokeObjectURL);mergeURLs=[]}
+function mergeThumb(r){const u=URL.createObjectURL(r.pages[0].thumb||r.pages[0].converted);mergeURLs.push(u);return u}
+function selectedVolumes(){return (mergeState?.ids||[]).map(id=>records.find(r=>r.id===id)).filter(Boolean)}
+function beginMerge(){
+ if(busy||records.length<2)return;
+ mergeState={ids:[],title:null,field:null};renderMergeSelect();
+}
+function renderMergeSelect(){
+ if(!mergeState)return;disposeMerge();
+ openSheet('<div class="sheet-head"><div><span class="eyebrow">BOOKBINDING</span><h2>まとめる文献を選択</h2></div>'+closeButton()+'</div><p class="fine merge-lead">二冊以上を選び、一冊の文献に綴じ合わせます。</p><div class="archive-search merge-search"><input id="merge-search" type="search" placeholder="資料名・分野で絞り込む" aria-label="まとめる文献を検索"></div><div class="merge-select-list" id="merge-select-list">'+records.map(r=>'<label class="merge-option" data-merge-option="'+esc(r.id)+'"><input type="checkbox" data-merge-id="'+esc(r.id)+'" '+(mergeState.ids.includes(r.id)?'checked':'')+' aria-label="'+esc(r.title)+'を選択"><img src="'+mergeThumb(r)+'" alt="" loading="lazy"><span><strong>'+esc(r.title)+'</strong><small>'+esc(getField(r.field).name)+' · '+r.pages.length+'頁 · '+esc(dateLabel(r.date))+'</small></span></label>').join('')+'</div><p class="fine" id="merge-no-results" hidden>条件に合う文献がありません。</p><div class="merge-footer"><div id="merge-selection-count" class="merge-count" aria-live="polite"></div><button class="primary full" id="merge-next">順番を確認</button></div>');
+ assignClose();
+ function tally(){const selected=selectedVolumes();$('merge-selection-count').textContent=selected.length+' 冊を選択 · '+selected.reduce((s,r)=>s+r.pages.length,0)+' 頁';$('merge-next').disabled=selected.length<2}
+ $('merge-select-list').querySelectorAll('[data-merge-id]').forEach(cb=>cb.onchange=()=>{if(cb.checked){if(!mergeState.ids.includes(cb.dataset.mergeId))mergeState.ids.push(cb.dataset.mergeId)}else mergeState.ids=mergeState.ids.filter(id=>id!==cb.dataset.mergeId);tally()});
+ $('merge-search').oninput=e=>{const q=e.target.value.toLowerCase().trim();let n=0;$('merge-select-list').querySelectorAll('[data-merge-option]').forEach(el=>{const r=records.find(r=>r.id===el.dataset.mergeOption),hay=[r.title,...VolumeMerge.disciplines(r).map(id=>getField(id).name),...(r.tags||[])].join(' ').toLowerCase();el.hidden=!!q&&!hay.includes(q);if(!el.hidden)n++});$('merge-no-results').hidden=n!==0};
+ $('merge-next').onclick=()=>{const docs=selectedVolumes();if(docs.length<2)return;if(mergeState.title===null)mergeState.title=(docs[0].title+'（統合）').slice(0,100);if(!mergeState.field)mergeState.field=docs[0].field;renderMergeOrder()};
+ tally();
+}
+function renderMergeOrder(){
+ if(!mergeState)return;disposeMerge();
+ openSheet('<div class="sheet-head"><div><span class="eyebrow">BOOKBINDING</span><h2>一冊にまとめる</h2></div>'+closeButton()+'</div><p class="fine merge-lead">上下の矢印で文献の順番を変更できます。各文献内のページ順はそのままです。</p><div id="merge-order-list" class="merge-order-list"></div><div class="form-group"><label class="field-label" for="merge-title">新しい文献名</label><input type="text" id="merge-title" maxlength="100" value="'+esc(mergeState.title)+'"></div><div class="form-group"><label class="field-label" for="merge-field">資料庫での研究分野</label><select id="merge-field">'+FIELDS.map(f=>'<option value="'+f.id+'" '+(f.id===mergeState.field?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></div><p class="merge-notice fine">元の文献は資料庫で一冊にまとまります。すべての原本・補正済みページ・研究日誌・獲得済み経験値・世界の発展は引き継がれます。新しい経験値は発生しません。</p><div class="merge-footer"><div id="merge-order-summary" class="merge-count" aria-live="polite"></div><button class="primary full" id="merge-confirm">この内容でまとめる</button><button class="text-action full" id="merge-back">文献の選択に戻る</button></div>');
+ assignClose();
+ $('merge-title').oninput=e=>{mergeState.title=e.target.value;$('merge-confirm').disabled=!mergeState.title.trim()};
+ $('merge-field').onchange=e=>{mergeState.field=e.target.value};
+ $('merge-back').onclick=renderMergeSelect;
+ $('merge-confirm').onclick=commitMerge;
+ renderMergeOrderRows();
+}
+function renderMergeOrderRows(){
+ if(!mergeState)return;disposeMerge();const docs=selectedVolumes();let page=1;
+ $('merge-order-list').innerHTML=docs.map((r,i)=>{const from=page,to=page+r.pages.length-1;page=to+1;return '<div class="merge-order-row"><span class="merge-number">'+(i+1)+'</span><img src="'+mergeThumb(r)+'" alt="" loading="lazy"><span class="merge-order-info"><strong>'+esc(r.title)+'</strong><small>'+from+(to!==from?'–'+to:'')+' 頁 · '+esc(getField(r.field).name)+'</small></span><span class="merge-arrows"><button type="button" data-merge-move="'+i+':-1" aria-label="'+esc(r.title)+'を前へ" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-merge-move="'+i+':1" aria-label="'+esc(r.title)+'を後ろへ" '+(i===docs.length-1?'disabled':'')+'>↓</button></span></div>'}).join('');
+ $('merge-order-summary').textContent=docs.length+' 冊 → 1 冊 · '+(page-1)+' 頁';
+ $('merge-confirm').disabled=docs.length<2||!mergeState.title.trim();
+ $('merge-order-list').querySelectorAll('[data-merge-move]').forEach(b=>b.onclick=()=>{const [i,d]=b.dataset.mergeMove.split(':').map(Number),j=i+d;if(j<0||j>=mergeState.ids.length)return;[mergeState.ids[i],mergeState.ids[j]]=[mergeState.ids[j],mergeState.ids[i]];renderMergeOrderRows()});
+}
+function mergeTransaction(ids,title,field){
+ return new Promise((resolve,reject)=>{
+  let transaction,merged=null,error=null;
+  try{
+   transaction=db.transaction('docs','readwrite');const store=transaction.objectStore('docs'),docs=new Array(ids.length);let remaining=ids.length;
+   transaction.oncomplete=()=>merged?resolve(merged):reject(Error('No volume created'));
+   transaction.onabort=()=>reject(error||transaction.error||Error('Merge aborted'));
+   transaction.onerror=()=>{error=transaction.error||Error('Merge failed')};
+   ids.forEach((id,i)=>{const q=store.get(id);q.onsuccess=()=>{docs[i]=q.result;if(--remaining===0){try{
+     if(docs.some(d=>!d))throw Error('A source volume no longer exists');
+     merged=VolumeMerge.merge(docs,title,field,uid());
+     // One atomic transaction. If writing fails, the original entries remain.
+     for(const r of docs)store.delete(r.id);store.put(merged);
+    }catch(e){error=e;transaction.abort()}}}});
+  }catch(e){if(transaction)try{transaction.abort()}catch{}reject(e)}
+ });
+}
+async function commitMerge(){
+ if(busy||!mergeState||!db)return;
+ const ids=mergeState.ids.slice(),title=mergeState.title.trim(),field=mergeState.field;
+ if(ids.length<2||!title)return;
+ busy=true;$('merge-confirm').disabled=true;$('merge-confirm').textContent='綴じ合わせています…';$('merge-back').disabled=true;
+ try{
+  const doc=await mergeTransaction(ids,title,field);
+  records=records.filter(r=>!ids.includes(r.id));records.push(doc);
+  busy=false;closeSheet();$('query').value='';$('filter').value='';setTab('library');refresh();
+  flash(ids.length+' 冊を一冊にまとめました。経験値はそのままです。');
+ }catch(e){
+  busy=false;$('merge-confirm').disabled=false;$('merge-confirm').textContent='この内容でまとめる';$('merge-back').disabled=false;
+  flash('統合できませんでした。元の文献はそのままです。');
+ }
+}
 function closeButton(){return '<button class="close" data-close aria-label="閉じる">×</button>'}
 function assignClose(){$('sheet-content').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeSheet())}
 $('overlay').onclick=()=>closeSheet();document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('reader').hidden)closeReader();else closeSheet()}});
@@ -250,9 +320,9 @@ async function saveDoc(){
 }
 async function makeSample(){const c=document.createElement('canvas');c.width=900;c.height=1180;const ctx=c.getContext('2d');ctx.fillStyle='#fafafa';ctx.fillRect(0,0,900,1180);ctx.strokeStyle='#e5e5e5';ctx.lineWidth=1;for(let y=88;y<1160;y+=52){ctx.beginPath();ctx.moveTo(44,y);ctx.lineTo(856,y);ctx.stroke()}ctx.fillStyle='#45494b';ctx.font='34px serif';ctx.fillText('回転座標系の運動方程式',68,67);ctx.font='26px serif';const lines=['角速度 Ω で回転する座標系を考える。','ベクトル A の時間微分は','(dA/dt)₁ = (dA/dt)₂ + Ω × A','','位置ベクトル r に適用すると、','v₁ = v₂ + Ω × r','','加速度はさらに微分して、','a₁ = a₂ + 2Ω × v₂','       + Ω × (Ω × r) + Ω̇ × r','','よって回転系の運動方程式は、','ma₂ = F − 2mΩ × v₂','       − mΩ × (Ω × r) − mΩ̇ × r','','第2項がコリオリ力である。'];lines.forEach((t,i)=>ctx.fillText(t,70,126+i*52));ctx.fillStyle='#7c8674';ctx.font='20px serif';ctx.fillText('サンプル文献 / SAMPLE DOCUMENT',68,1118);const b=await blobFromCanvas(c);const file=new File([b],'コリオリ力の導出.png',{type:'image/png'});processFiles([file],'mechanics',true)}
 function openFacility(id){const combo=COMBOS.find(c=>c.id===id);if(combo){openSheet('<div class="sheet-head"><div><span class="eyebrow">INTERDISCIPLINARY ISLAND</span><h2>'+esc(combo.facility)+'</h2></div>'+closeButton()+'</div><div class="facility-icon">'+facilityArtwork(combo,2)+'</div><p class="fine">複数の学問分野の研究がつながり、新しい島が誕生しました。</p><div class="spaced" style="margin-top:16px">'+combo.needs.map(k=>'<button class="secondary full" data-related="'+k+'">'+esc(getField(k).name)+'の文献を見る</button>').join('')+'</div>');assignClose();$('sheet-content').querySelectorAll('[data-related]').forEach(b=>b.onclick=()=>{closeSheet();$('filter').value=b.dataset.related;$('query').value='';setTab('library')});return}
- const f=id==='start'?START:getField(id),num=counts()[id]||0,discovered=id==='start'||num>0;openSheet('<div class="sheet-head"><div><span class="eyebrow">'+(discovered?'RESEARCH FACILITY':'UNDISCOVERED REGION')+'</span><h2>'+esc(discovered?f.facility:f.name+'の未踏地域')+'</h2></div>'+closeButton()+'</div><div class="facility-icon">'+facilityArtwork(f,num>=6?3:num>=3?2:1,!discovered)+'</div><p class="fine">'+(id==='start'?'ここが学術世界の出発点です。研究資料を登録するたびに新たな学問地域が姿を現します。':discovered?'この地には '+num+' 件の研究文献が収蔵されています。3件・6件で施設が発展します。':esc(f.name)+'の資料を登録することで、この地域が発見されます。')+'</p><div class="spaced" style="margin-top:18px"><button class="primary full" id="facility-add">この研究を記録する</button>'+(discovered&&id!=='start'?'<button class="secondary full" id="facility-docs">収蔵文献を見る</button>':'')+'</div>');assignClose();$('facility-add').onclick=()=>showUpload(id==='start'?null:id);if($('facility-docs'))$('facility-docs').onclick=()=>{closeSheet();$('filter').value=id;$('query').value='';setTab('library')}}
+ const f=id==='start'?START:getField(id),num=counts()[id]||0,discovered=id==='start'||num>0;openSheet('<div class="sheet-head"><div><span class="eyebrow">'+(discovered?'RESEARCH FACILITY':'UNDISCOVERED REGION')+'</span><h2>'+esc(discovered?f.facility:f.name+'の未踏地域')+'</h2></div>'+closeButton()+'</div><div class="facility-icon">'+facilityArtwork(f,num>=6?3:num>=3?2:1,!discovered)+'</div><p class="fine">'+(id==='start'?'ここが学術世界の出発点です。研究資料を登録するたびに新たな学問地域が姿を現します。':discovered?'この地では '+num+' 件の研究が記録されています。3件・6件で施設が発展します。':esc(f.name)+'の資料を登録することで、この地域が発見されます。')+'</p><div class="spaced" style="margin-top:18px"><button class="primary full" id="facility-add">この研究を記録する</button>'+(discovered&&id!=='start'?'<button class="secondary full" id="facility-docs">収蔵文献を見る</button>':'')+'</div>');assignClose();$('facility-add').onclick=()=>showUpload(id==='start'?null:id);if($('facility-docs'))$('facility-docs').onclick=()=>{closeSheet();$('filter').value=id;$('query').value='';setTab('library')}}
 let reading=null,readPage=0,readOriginal=false,readScale=1;
-function openDoc(id){const r=records.find(x=>x.id===id);if(!r)return;reading=r;readPage=0;readOriginal=false;readScale=1;renderReader()}
+function openDoc(id,start=0){const r=records.find(x=>x.id===id);if(!r)return;reading=r;readPage=Math.max(0,Math.min(r.pages.length-1,Math.floor(Number(start)||0)));readOriginal=false;readScale=1;renderReader()}
 function disposeReader(){readerURLs.forEach(URL.revokeObjectURL);readerURLs=[]}
 function closeReader(){disposeReader();$('reader').hidden=true;reading=null;$('reader').innerHTML=''}
 function renderReader(){if(!reading)return;disposeReader();const p=reading.pages[readPage],url=URL.createObjectURL(readOriginal?p.original:p.converted);readerURLs.push(url);$('reader').innerHTML='<div class="reader-bar"><button id="close-reader" aria-label="文献を閉じる">閉じる</button><strong>'+esc(reading.title)+'</strong><button id="toggle-original">'+(readOriginal?'文献版':'原本')+'</button><button id="reader-info" aria-label="文献情報">詳細</button></div><div class="image-view" id="image-view"><img id="read-img" src="'+url+'" alt="'+esc(reading.title)+'"></div><div class="reader-footer"><button id="read-prev" '+(readPage===0?'disabled':'')+'>前頁</button><button id="read-minus" aria-label="縮小">−</button><span>'+(readPage+1)+' / '+reading.pages.length+'</span><button id="read-plus" aria-label="拡大">＋</button><button id="read-next" '+(readPage===reading.pages.length-1?'disabled':'')+'>次頁</button></div>';$('reader').hidden=false;
@@ -262,12 +332,17 @@ function renderReader(){if(!reading)return;disposeReader();const p=reading.pages
  $('image-view').addEventListener('touchend',e=>{if(pinchD){pinchD=0;return}if(readScale===1&&e.changedTouches[0]){const dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx<0&&readPage<reading.pages.length-1){readPage++;renderReader()}else if(dx>0&&readPage>0){readPage--;renderReader()}}}}, {passive:true});
 }
 function readerZoom(){const img=$('read-img'),view=$('image-view');if(!img||!img.naturalWidth)return;const w=Math.min(view.clientWidth-24,(view.clientHeight-24)*img.naturalWidth/img.naturalHeight);img.style.width=(w*readScale)+'px';img.style.maxWidth='none';img.style.maxHeight='none';img.style.height='auto';view.style.placeItems=readScale===1?'center':'start'}
-function showDocDetail(doc){closeReader();openSheet('<div class="sheet-head"><h2>文献情報</h2>'+closeButton()+'</div><h3>'+esc(doc.title)+'</h3><div class="stat-line"><span>研究分野</span><span>'+esc(getField(doc.field).name)+'</span></div><div class="stat-line"><span>登録日</span><span>'+dateLabel(doc.date)+'</span></div><div class="stat-line"><span>経験値</span><strong>+'+doc.xp+' EXP</strong></div><div class="chip-row">'+doc.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>'+(doc.ocrText?'<details class="optional-fields ocr-result"><summary>以前の文字認識結果</summary><textarea rows="6" readonly aria-label="OCR読み取り結果">'+esc(doc.ocrText)+'</textarea></details>':'')+'<div class="spaced" style="margin-top:15px"><button class="primary full" id="detail-read">文献に戻る</button><button class="secondary full" id="download-original">原本をダウンロード（先頭頁）</button><button class="danger full" id="delete-doc">研究資料を削除</button></div>');assignClose();$('detail-read').onclick=()=>{closeSheet();openDoc(doc.id)};$('download-original').onclick=()=>downloadBlob(doc.pages[0].original,doc.pages[0].name||doc.title);$('delete-doc').onclick=async()=>{if(!confirm('この文献を削除すると対応する経験値・世界の発展も取り消されます。削除しますか？'))return;try{await dbRequest('readwrite',s=>s.delete(doc.id));records=records.filter(r=>r.id!==doc.id);closeSheet();refresh();flash('文献を削除しました')}catch{flash('削除できませんでした')}}}
+function showDocDetail(doc){closeReader();openSheet('<div class="sheet-head"><h2>文献情報</h2>'+closeButton()+'</div><h3>'+esc(doc.title)+'</h3><div class="stat-line"><span>研究分野</span><span>'+esc(getField(doc.field).name)+'</span></div><div class="stat-line"><span>登録日</span><span>'+dateLabel(doc.date)+'</span></div><div class="stat-line"><span>経験値</span><strong>+'+doc.xp+' EXP</strong></div><div class="chip-row">'+doc.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>'+(doc.contributions?.length?'<details class="optional-fields merge-history"><summary>統合した文献の内訳（'+doc.contributions.length+' 件）</summary><div class="merge-history-list">'+VolumeMerge.history(doc).map(c=>'<button type="button" data-merged-page="'+c.start+'"><span><strong>'+esc(c.title)+'</strong><small>'+esc(getField(c.field).name)+' ・ '+esc(dateLabel(c.date))+' ・ '+(c.start+1)+'–'+(c.start+c.count)+'頁</small></span><span>+'+c.xp+' EXP　›</span></button>').join('')+'</div></details>':'')+(doc.ocrText?'<details class="optional-fields ocr-result"><summary>以前の文字認識結果</summary><textarea rows="6" readonly aria-label="OCR読み取り結果">'+esc(doc.ocrText)+'</textarea></details>':'')+'<div class="spaced" style="margin-top:15px"><button class="primary full" id="detail-read">文献に戻る</button><button class="secondary full" id="download-original">原本をダウンロード（先頭頁）</button><button class="danger full" id="delete-doc">研究資料を削除</button></div>');assignClose();$('sheet-content').querySelectorAll('[data-merged-page]').forEach(b=>b.onclick=()=>{const page=Number(b.dataset.mergedPage);closeSheet();openDoc(doc.id,page)});$('detail-read').onclick=()=>{closeSheet();openDoc(doc.id)};$('download-original').onclick=()=>downloadBlob(doc.pages[0].original,doc.pages[0].name||doc.title);$('delete-doc').onclick=async()=>{if(!confirm('この文献を削除すると対応する経験値・世界の発展も取り消されます。削除しますか？'))return;try{await dbRequest('readwrite',s=>s.delete(doc.id));records=records.filter(r=>r.id!==doc.id);closeSheet();refresh();flash('文献を削除しました')}catch{flash('削除できませんでした')}}}
 function downloadBlob(b,name){const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),10000)}
 function toDataURL(b){return new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
 function fromDataURL(s){const comma=s.indexOf(',');if(comma<0||!s.startsWith('data:'))throw Error();const type=s.slice(5,comma).split(';')[0],raw=atob(s.slice(comma+1)),arr=new Uint8Array(raw.length);for(let i=0;i<arr.length;i++)arr[i]=raw.charCodeAt(i);return new Blob([arr],{type})}
 async function exportBackup(){try{flash('バックアップを生成しています');const out=[];for(const r of records){const pages=[];for(const p of r.pages)pages.push({...p,original:await toDataURL(p.original),converted:await toDataURL(p.converted),thumb:await toDataURL(p.thumb)});out.push({...r,pages})}downloadBlob(new Blob([JSON.stringify({format:'scholars-atlas-1',records:out})],{type:'application/json'}),'scholars-atlas-backup.json')}catch{flash('バックアップを作成できませんでした')}}
-async function restoreBackup(file){if(!db)return;try{const data=JSON.parse(await file.text());if(data.format!=='scholars-atlas-1'||!Array.isArray(data.records))throw Error();const seen=new Set(records.flatMap(r=>r.pages.map(p=>p.hash)));let n=0;for(const r of data.records){if(!r||typeof r.title!=='string'||!FIELD_BY_ID[r.field]||!Array.isArray(r.pages)||!r.pages.length||r.pages.some(p=>seen.has(p.hash)))continue;const pages=r.pages.map(p=>({name:String(p.name||'image'),hash:String(p.hash),original:fromDataURL(p.original),converted:fromDataURL(p.converted),thumb:fromDataURL(p.thumb)}));const doc={id:uid(),date:Number(r.date)||Date.now(),title:r.title.slice(0,100),field:r.field,activity:r.activity,style:r.style,sample:!!r.sample,ocrText:typeof r.ocrText==='string'?r.ocrText.slice(0,500000):'',tags:Array.isArray(r.tags)?r.tags.map(String).slice(0,15):[],pages,xp:Math.max(0,Math.min(30*pages.length+35,Number(r.xp)||0))};await dbRequest('readwrite',s=>s.put(doc));records.push(doc);pages.forEach(p=>seen.add(p.hash));n++}refresh();flash(n+'件を復元しました')}catch{flash('バックアップを読み込めませんでした')}}
+async function restoreBackup(file){if(!db)return;try{const data=JSON.parse(await file.text());if(data.format!=='scholars-atlas-1'||!Array.isArray(data.records))throw Error();const seen=new Set(records.flatMap(r=>r.pages.map(p=>p.hash)));let n=0;for(const r of data.records){if(!r||typeof r.title!=='string'||!FIELD_BY_ID[r.field]||!Array.isArray(r.pages)||!r.pages.length||r.pages.some(p=>seen.has(p.hash)))continue;
+ const pages=r.pages.map(p=>({name:String(p.name||'image'),hash:String(p.hash),original:fromDataURL(p.original),converted:fromDataURL(p.converted),thumb:fromDataURL(p.thumb)}));
+ const contributions=VolumeMerge.restoreHistory(r.contributions,pages.length,id=>!!FIELD_BY_ID[id]);
+ const xp=contributions?contributions.reduce((s,c)=>s+c.xp,0):Math.max(0,Math.min(30*pages.length+35,Number(r.xp)||0));
+ const doc={id:uid(),date:Number(r.date)||Date.now(),title:r.title.slice(0,100),field:r.field,activity:r.activity,style:r.style,sample:!!r.sample,ocrText:typeof r.ocrText==='string'?r.ocrText.slice(0,500000):'',note:typeof r.note==='string'?r.note.slice(0,500000):'',tags:Array.isArray(r.tags)?r.tags.map(String).slice(0,contributions?Math.min(1000,contributions.length*15):15):[],pages,xp,...(contributions?{contributions}:{})};
+ await dbRequest('readwrite',s=>s.put(doc));records.push(doc);pages.forEach(p=>seen.add(p.hash));n++}refresh();flash(n+'件を復元しました')}catch{flash('バックアップを読み込めませんでした')}}
 const camera={x:350,y:420,z:1.0};let pointers=new Map(),startCam=null,moved=false,initialSite=null;
 function getBounds(){const s=$('map-stage'),w=Math.max(1,s.clientWidth),h=Math.max(1,s.clientHeight),unit=Math.max(740/w,900/h)/camera.z;return {w:w*unit,h:h*unit,unit}}
 function constrain(){camera.z=Math.max(.75,Math.min(3.6,camera.z));const b=getBounds();const maxX=activeCombos(counts()).length?945:700;const halfX=Math.min(b.w/2,maxX/2),halfY=Math.min(b.h/2,420);camera.x=Math.max(halfX,Math.min(maxX-halfX,camera.x));camera.y=Math.max(halfY,Math.min(840-halfY,camera.y));return b}
