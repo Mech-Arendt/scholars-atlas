@@ -596,3 +596,14 @@ html,body{background:#dae0d7}
 .intake-stages{gap:5px}
 .intake-stages span{font-size:11px}
 .intake-stages i{min-width:7px;max-width:26px}
+
+/* Fine corner adjustments are made through a small, non-obstructive magnifier. */
+.scan-loupe{position:absolute;z-index:4;width:110px;height:110px;border:2px solid #e9e5d2;border-radius:50%;background-color:#27342d;background-repeat:no-repeat;box-shadow:0 1px 6px #15241b55;pointer-events:none;overflow:hidden}
+.scan-loupe[hidden]{display:none!important}
+.scan-loupe i{position:absolute;top:50%;left:50%;width:22px;height:22px;transform:translate(-50%,-50%);border:1px solid #776f48;border-radius:50%}
+.scan-loupe i::before,.scan-loupe i::after{content:'';position:absolute;background:#f5e9b7;left:50%;top:50%;transform:translate(-50%,-50%)}
+.scan-loupe i::before{height:28px;width:1px}.scan-loupe i::after{height:1px;width:28px}
+.scan-ratio{margin-top:7px}
+.scan-result-frame{position:relative}
+.scan-compare{position:absolute;right:9px;bottom:9px;min-height:36px;background:#fbf8edee;color:#3e594a;border:1px solid #778b73;border-radius:3px;padding:7px 10px;font-size:12px;font-weight:500}
+.scan-compare[aria-pressed=true]{background:#3d594c;color:#f7f1da}
