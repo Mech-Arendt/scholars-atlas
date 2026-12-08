@@ -637,3 +637,18 @@ html,body{background:#dae0d7}
 .merge-history-list button small{font-size:11px;color:#72836c;margin-top:4px}
 .merge-history-list button>span:last-child{white-space:nowrap;font:12px Georgia,serif;color:#627f5e}
 @media(max-width:355px){.archive-list-heading .merge-volumes{font-size:11px;gap:2px}.archive-list-heading{gap:5px}.merge-order-row{grid-template-columns:16px 37px minmax(0,1fr) 65px;gap:5px}.merge-arrows button{width:30px}.merge-order-row img{width:37px}}
+
+/* Editing metadata in the existing document-details sheet. */
+.detail-doc-title{font-size:19px;line-height:1.55;overflow-wrap:anywhere;padding-bottom:5px}
+.detail-tags,.detail-note{padding:13px 0 4px}
+.detail-tags .chip-row{margin:5px 0}.detail-note p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.75;color:#405945;background:#efefe1;padding:10px 12px;border-left:2px solid #9bab8e}
+.detail-doc-actions{margin-top:16px}
+.edit-doc-intro{margin-bottom:17px}
+.edit-field-note{margin-top:6px}
+#doc-edit-form textarea{display:block;resize:vertical;line-height:1.6;background:#fdfaf1;border-color:#b9c5b2;font-size:15px}
+.edit-doc-actions{position:sticky;bottom:-25px;background:var(--paper);padding:11px 0 12px;border-top:1px solid #c9d2bd;z-index:2}
+.edit-doc-actions .text-action{min-height:36px;margin:7px auto 0}
+.reader-bar #reader-info{white-space:nowrap}
+.detail-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.detail-title-row h3{flex:1;min-width:0}
+.detail-edit-short{white-space:nowrap;min-height:40px;min-width:52px;text-align:center;flex-shrink:0}
