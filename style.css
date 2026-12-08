@@ -575,3 +575,24 @@ html,body{background:#dae0d7}
 .ocr-result{margin:14px 0}
 .ocr-result .fine{margin:8px 0}
 .ocr-result textarea{margin:8px 0 3px;resize:vertical;background:#faf7ef;color:#393d35;font-size:14px;line-height:1.6;white-space:pre-wrap}
+
+/* Document scanner: unobtrusive controls and a clear view of the paper. */
+.scan-instruction{font-size:13px;line-height:1.55;color:#5e725c;margin:0 0 12px}
+.scan-stage{background:#34413b;border:1px solid #627366;border-radius:4px;padding:23px;display:flex;justify-content:center;align-items:center;min-height:100px}
+.scan-photo{position:relative;flex:none;max-width:100%;touch-action:none}
+.scan-photo img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.scan-guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scan-handle{position:absolute;width:44px;height:44px;min-height:0;transform:translate(-50%,-50%);background:transparent;border:0;padding:0;display:grid;place-items:center;touch-action:none;cursor:move;z-index:1}
+.scan-handle::after{content:'';width:15px;height:15px;background:#efe6be;border:2px solid #4c7055;border-radius:50%;box-shadow:0 0 0 1px #fff}
+.scan-handle:focus-visible{outline:2px solid #fff;border-radius:50%}
+.scan-tools{display:grid;grid-template-columns:1.35fr 1fr .8fr;gap:7px;margin:10px 0 14px}
+.scan-tools button{font-size:12px;min-height:42px;padding:7px 4px;white-space:nowrap}
+.scan-mode{display:flex;align-items:center;gap:12px;margin:12px 0}
+.scan-mode .field-label{margin:0;font-size:13px;white-space:nowrap}
+.scan-mode .chip-row{margin:0;gap:7px}
+.scan-mode .chip{min-height:40px}
+.scan-note{font-size:12px;line-height:1.6;margin:10px 0 15px}
+.scan-edit{margin:2px 0 11px}
+.intake-stages{gap:5px}
+.intake-stages span{font-size:11px}
+.intake-stages i{min-width:7px;max-width:26px}

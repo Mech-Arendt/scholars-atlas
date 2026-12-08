@@ -106,7 +106,7 @@ function renderProfile(){
  '<section class="profile-rank-section"><div class="catalogue-heading"><h3>次の称号</h3><span></span></div>'+
  (next?'<div class="next-rank"><span class="next-rank-name">'+esc(next.name)+'</span><span>Lv. '+next.lv+' で取得</span></div><div class="rank-scale" aria-label="称号の進捗">'+stages.map(s=>'<div class="rank-stage '+(s.lv<=lv?'reached':'')+(s.lv===stage.lv?' current-rank':'')+'"><i></i><span>Lv.'+s.lv+'</span><small>'+esc(s.name)+'</small></div>').join('')+'</div><p class="fine rank-requirement">称号取得まであと '+((next.lv-1)*100-xp)+' EXP</p>':'<p class="fine rank-requirement">最高位の称号「学術院長」に到達しています。</p>')+'</section>'+
  '<section class="profile-milestones"><div class="catalogue-heading"><h3>世界への足跡</h3><span></span></div><div class="milestone-rows"><div><span class="milestone-mark">'+icon('map')+'</span><span><strong>学問地域の発見</strong><small>文献の登録で新しい土地が開かれます。</small></span><b>'+discovered+' 地域</b></div><div><span class="milestone-mark">'+icon('book')+'</span><span><strong>研究施設の発展</strong><small>同じ分野の研究を3冊以上収蔵した施設。</small></span><b>'+expanded+' 施設</b></div><div><span class="milestone-mark">'+icon('seal')+'</span><span><strong>学際研究の島</strong><small>複数の学問がつながって生まれた島。</small></span><b>'+islands+' 島</b></div></div><button class="secondary" id="profile-world">世界地図を見る</button></section>'+
- '<section class="profile-settings"><div class="catalogue-heading"><h3>研究資料の管理</h3></div><div class="settings-list"><button id="profile-add"><span>資料を取り込む</span><span class="setting-mark">＋</span></button><button id="export-btn"><span>研究記録をバックアップ</span><span class="setting-mark">↓</span></button><button id="restore-btn"><span>バックアップを復元</span><span class="setting-mark">↑</span></button></div><p class="fine">文献の原本と文献版、進捗はこのブラウザに保存されます。画像は外部AIへ送信されません。ブラウザのデータを消去する前に、バックアップを作成してください。</p></section>';
+ '<section class="profile-settings"><div class="catalogue-heading"><h3>研究資料の管理</h3></div><div class="settings-list"><button id="profile-add"><span>資料を取り込む</span><span class="setting-mark">＋</span></button><button id="export-btn"><span>研究記録をバックアップ</span><span class="setting-mark">↓</span></button><button id="restore-btn"><span>バックアップを復元</span><span class="setting-mark">↑</span></button></div><p class="fine">文献の原本と文献版、進捗はこのブラウザに保存されます。スキャン処理は端末内で行い、画像は外部へ送信されません。ブラウザのデータを消去する前に、バックアップを作成してください。</p></section>';
  $('profile-world').onclick=()=>setTab('world');
  $('profile-add').onclick=showUpload;$('export-btn').onclick=exportBackup;
  $('restore-btn').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>{if(f.files[0])restoreBackup(f.files[0])};f.click()};
@@ -118,19 +118,19 @@ function closeButton(){return '<button class="close" data-close aria-label="閉�
 function assignClose(){$('sheet-content').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeSheet())}
 $('overlay').onclick=()=>closeSheet();document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('reader').hidden)closeReader();else closeSheet()}});
 function intakeStages(step){
- return '<div class="intake-stages" aria-label="登録の手順">'+['取り込み','内容の確認','収蔵'].map((name,i)=>'<span class="'+(i===step?'current':i<step?'done':'')+'"'+(i===step?' aria-current="step"':'')+'>'+name+'</span>').join('<i></i>')+'</div>';
+ return '<div class="intake-stages" aria-label="登録の手順">'+['取り込み','スキャン','文献の確認','収蔵'].map((name,i)=>'<span class="'+(i===step?'current':i<step?'done':'')+'"'+(i===step?' aria-current="step"':'')+'>'+name+'</span>').join('<i></i>')+'</div>';
 }
 function showUpload(fieldHint=null){
  if(typeof fieldHint!=='string')fieldHint=null;
  if(busy)return;pending=null;discardPreview();
- openSheet('<div class="sheet-head import-head"><span class="sheet-vignette">'+icon('scan')+'</span><div><h2>研究資料を登録</h2></div>'+closeButton()+'</div><p class="intake-lead">勉強した紙やスクリーンショットを、学術世界の文献にしましょう。</p>'+intakeStages(0)+'<div class="intake-options"><button class="intake-method" id="take"><span class="intake-illustration">'+icon('camera')+'</span><strong>カメラで撮影</strong><small>紙のノート・計算用紙</small></button><button class="intake-method" id="choose"><span class="intake-illustration">'+icon('image')+'</span><strong>写真から選ぶ</strong><small>スクリーンショットも可</small></button></div><button class="intake-file" id="file-choose"><span>'+icon('file')+'</span><div><strong>ファイルから取り込み</strong><small>PNG・JPEGなどの画像</small></div><span class="intake-file-mark">＋</span></button><div class="intake-footer"><p class="fine">日本語・英語の文字を端末内で読み取ります。画像は外部に送信されません。</p><button id="sample" class="text-action">サンプル文献で試す</button></div>');
+ openSheet('<div class="sheet-head import-head"><span class="sheet-vignette">'+icon('scan')+'</span><div><h2>研究資料をスキャン</h2></div>'+closeButton()+'</div><p class="intake-lead">勉強した紙やスクリーンショットを、学術世界の文献にしましょう。</p>'+intakeStages(0)+'<div class="intake-options"><button class="intake-method" id="take"><span class="intake-illustration">'+icon('camera')+'</span><strong>カメラで撮影</strong><small>紙のノート・計算用紙</small></button><button class="intake-method" id="choose"><span class="intake-illustration">'+icon('image')+'</span><strong>写真から選ぶ</strong><small>スクリーンショットも可</small></button></div><button class="intake-file" id="file-choose"><span>'+icon('file')+'</span><div><strong>ファイルから取り込み</strong><small>PNG・JPEGなどの画像</small></div><span class="intake-file-mark">＋</span></button><div class="intake-footer"><p class="fine">紙の輪郭検出・傾き補正を端末内で行います。文字や数式は画像のまま保存します。</p><button id="sample" class="text-action">サンプル文献で試す</button></div>');
  assignClose();$('take').onclick=()=>{fieldSelectionHint=fieldHint;$('camera-picker').value='';$('camera-picker').click()};$('choose').onclick=$('file-choose').onclick=()=>{fieldSelectionHint=fieldHint;$('file-picker').value='';$('file-picker').click()};$('sample').onclick=makeSample;
 }
 let fieldSelectionHint=null;
 $('camera-picker').onchange=e=>processFiles([...e.target.files],fieldSelectionHint);
 $('file-picker').onchange=e=>processFiles([...e.target.files],fieldSelectionHint);
 async function hashBlob(b){const bytes=await b.arrayBuffer();if(globalThis.crypto?.subtle){const out=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(out)).map(x=>x.toString(16).padStart(2,'0')).join('')}let h=2166136261;for(const n of new Uint8Array(bytes)){h^=n;h=Math.imul(h,16777619)}return b.size+'-'+(h>>>0).toString(16)}
-const styles={classic:{label:'古典手稿',paper:[244,234,207]},journal:{label:'研究日誌',paper:[249,243,224]},plan:{label:'工学図面',paper:[228,237,233]},original:{label:'原本',paper:null}};
+const styles={classic:{label:'古典手稿',paper:[244,234,207]},journal:{label:'研究日誌',paper:[249,243,224]},plan:{label:'工学図面',paper:[228,237,233]},original:{label:'無着色',paper:null}};
 function blobFromCanvas(canvas,type='image/png',q=.94){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('画像変換に失敗しました')),type,q))}
 async function decode(blob){if(globalThis.createImageBitmap){try{return await createImageBitmap(blob)}catch(e){}}return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(blob);img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('この画像形式は読み込めません'))};img.src=url})}
 function toCanvas(img,max=2400){let w=img.width||img.naturalWidth,h=img.height||img.naturalHeight,scale=Math.min(1,max/Math.max(w,h));const can=document.createElement('canvas');can.width=Math.max(1,Math.round(w*scale));can.height=Math.max(1,Math.round(h*scale));const ctx=can.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,can.width,can.height);ctx.drawImage(img,0,0,can.width,can.height);return can}
@@ -141,65 +141,106 @@ async function convert(img,key){const canvas=toCanvas(img),paper=styles[key].pap
  ctx.putImageData(data,0,0);}
  const small=toCanvas(canvas,240);return {converted:await blobFromCanvas(canvas,'image/png'),thumb:await blobFromCanvas(small,'image/jpeg',.85)}
 }
-function classify(text){const t=cleanOCRText(text).normalize('NFKC').toLowerCase();let scores=FIELDS.filter(f=>f.id!=='other').map(f=>({f,matches:f.keys.filter(k=>t.includes(k.toLowerCase()))}));scores.sort((a,b)=>b.matches.length-a.matches.length);return scores[0]?.matches.length?{field:scores[0].f.id,tags:scores[0].matches.slice(0,5)}:{field:'other',tags:[]}}
+function classify(text){const t=String(text||'').normalize('NFKC').toLowerCase();let scores=FIELDS.filter(f=>f.id!=='other').map(f=>({f,matches:f.keys.filter(k=>t.includes(k.toLowerCase()))}));scores.sort((a,b)=>b.matches.length-a.matches.length);return scores[0]?.matches.length?{field:scores[0].f.id,tags:scores[0].matches.slice(0,5)}:{field:'other',tags:[]}}
 function nameFrom(file){const base=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();return /^(img|dsc|screenshot|photo|image|screen shot|スクリーンショット|写真|pxl)\b/i.test(base)||/^\d+[\s\d]*$/.test(base)?'':base}
 function disposeImg(img){try{img.close?.()}catch{}}
 async function processFiles(files,hint=null,sample=false){
- if(!files.length||busy)return;busy=true;pending=null;discardPreview();
- openSheet('<div class="loading"><span class="loading-mark">'+icon('quill')+'</span><h3>研究文献を準備中</h3><p id="loading-file" class="fine">画像を読み込んでいます…</p><p id="loading-text" role="status">画像を読み込んでいます…</p><progress id="ocr-progress" class="ocr-progress" max="100" aria-label="文字認識の進捗"></progress><p class="fine">初回は文字データの読み込みに時間がかかる場合があります。</p><button type="button" id="skip-ocr" class="secondary full ocr-skip">文字認識をスキップして確認へ</button></div>');
- const session=createOCRSession((message,percent)=>{const el=$('loading-text'),bar=$('ocr-progress');if(!el||!bar)return;el.textContent=message+(percent===null?'':' '+percent+'%');if(percent===null)bar.removeAttribute('value');else bar.value=percent});
- $('skip-ocr').onclick=()=>{session.skip();$('skip-ocr').disabled=true;$('loading-text').textContent='文字認識を省略し、画像を準備しています…';$('ocr-progress').removeAttribute('value')};
- const seen=new Set(records.flatMap(r=>r.pages.map(p=>p.hash))),pages=[],texts=[],filenames=[],ocrResults=[],ocrEngines=[],ocrConfidences=[];let rejected=0,duplicate=0;style='classic';
- try{for(let i=0;i<files.length;i++){
-  $('loading-file').textContent='資料 '+(i+1)+' / '+files.length;
-  let file=files[i];try{const hash=await hashBlob(file);if(seen.has(hash)){duplicate++;continue}const img=await decode(file);
-   try{
-    // OCR runs on an untinted copy; preserve the full original and visual document.
-    const canvas=toCanvas(img,3200);let result;
-    try{result=await session.read(canvas)}catch{result={text:'',status:'error'}}
-    canvas.width=1;canvas.height=1;
-    $('loading-text').textContent='文献のデザインを整えています…';$('ocr-progress').removeAttribute('value');
-    const converted=await convert(img,style);
-    pages.push({original:file,hash,name:file.name||'image',...converted});texts.push(result.text);ocrResults.push(result.status);ocrEngines.push(result.engine||null);ocrConfidences.push(result.confidence??null);filenames.push(nameFrom(file));seen.add(hash)
-   }finally{disposeImg(img)}
-  }catch(e){rejected++}
- }
- if(!pages.length){busy=false;closeSheet(true);flash(duplicate?'同じ画像はすでに登録済みです':'画像を読み込めませんでした');return}
- const ocrText=texts.filter(Boolean).join('\n\n'),ocrMatch=classify(ocrText),nameMatch=classify(filenames.join(' ')),match=ocrMatch.field!=='other'?ocrMatch:nameMatch;
- let firstLine=ocrText.split('\n').map(t=>t.trim()).find(t=>t.length>=3)||'';
- let title=sample?'コリオリ力の導出（サンプル）':filenames.find(x=>x)||firstLine.slice(0,38)||'研究記録 '+new Date().toLocaleDateString('ja-JP');
- pending={pages,title,field:sample?'mechanics':match.field==='other'&&hint?hint:match.field,tags:sample?['コリオリ力','回転座標系']:match.tags,activity:sample?'derivation':'notes',style,sample,ocrText,ocrResults,ocrEngines,ocrConfidences,ocrMatched:ocrMatch.field!=='other',identified:match.field!=='other'||sample||!!hint,duplicate,rejected};
- previewIndex=0;busy=false;renderReview();
- }catch(e){busy=false;closeSheet(true);flash('取り込みに失敗しました')}finally{session.close()}
+ if(!files.length||busy)return;busy=true;pending=null;discardPreview();style='classic';
+ openSheet('<div class="loading"><span class="loading-mark">'+icon('quill')+'</span><h3>資料を読み込んでいます</h3><p id="loading-file" role="status" class="fine">紙の輪郭を確認しています…</p></div>');
+ const seen=new Set(records.flatMap(r=>r.pages.map(p=>p.hash))),pages=[],filenames=[];let rejected=0,duplicate=0;
+ try{
+  for(let i=0;i<files.length;i++){
+   $('loading-file').textContent='資料 '+(i+1)+' / '+files.length;
+   const file=files[i];try{const hash=await hashBlob(file);if(seen.has(hash)){duplicate++;continue}
+    const img=await decode(file);try{
+     const c=Scanner.oriented(img,0,1100),screenshot=/screenshot|screen[ _-]?shot|スクリーンショット/i.test(file.name);
+     const detection=screenshot?{points:Scanner.full(),found:false}:Scanner.detect(c);
+     pages.push({original:file,hash,name:file.name||'image',scan:{points:detection.points,rotation:0,mode:'color',found:detection.found}});
+     c.width=c.height=1;filenames.push(nameFrom(file));seen.add(hash);
+    }finally{disposeImg(img)}
+   }catch(e){rejected++}
+  }
+  if(!pages.length){busy=false;closeSheet(true);flash(duplicate?'同じ画像はすでに登録済みです':'画像を読み込めませんでした');return}
+  const match=classify(filenames.join(' '));
+  pending={pages,title:sample?'コリオリ力の導出（サンプル）':filenames.find(Boolean)||'研究記録 '+new Date().toLocaleDateString('ja-JP'),field:sample?'mechanics':match.field==='other'&&hint?hint:match.field,tags:sample?['コリオリ力','回転座標系']:match.tags,activity:sample?'derivation':'notes',style:'classic',sample,ocrText:'',duplicate,rejected,identified:sample||!!hint||match.field!=='other'};
+  previewIndex=0;busy=false;await renderCrop();
+ }catch(e){busy=false;closeSheet(true);flash('取り込みに失敗しました')}
 }
-function ocrSummary(p){
- const statuses=p.ocrResults||[],read=statuses.filter(x=>x==='read').length;
- const neural=(p.ocrEngines||[]).filter(x=>x==='neural').length;
- const low=(p.ocrConfidences||[]).some(x=>x!==null&&x<0.75);
- const detail=read?(neural===read?'高精度OCR':neural?'高精度・標準OCR':'標準OCR')+'：'+read+' / '+p.pages.length+' 頁の文字を読み取りました。'+(low?' 認識が不確かな箇所があります。':''):statuses.includes('error')?'OCRを開始できませんでした。通信環境を確認し、再度取り込んでください。':statuses.includes('skipped')?'OCRはスキップしました。':'文字を読み取れませんでした。明るい場所で文字が鮮明な画像を試してください。';
- const classified=p.ocrMatched?'画像内の文字から研究分野を判定しました。':p.identified?'資料名・選択した分野を使用しています。':'研究分野を確認して選択してください。';
- const partial=read&&statuses.includes('error')?' 一部の頁は読み取りに失敗しました。':read&&statuses.includes('empty')?' 一部の頁には読み取れる文字がありませんでした。':'';
- return detail+' '+classified+partial+(p.sample?'（サンプル文献）':'')+(p.duplicate?'　重複 '+p.duplicate+'枚を除外。':'')+(p.rejected?'　読込不可 '+p.rejected+'枚を除外。':'');
+const SCAN_MODES=[['color','カラー'],['clear','明瞭'],['gray','グレー']];
+const SCAN_CORNERS=['左上','右上','右下','左下'];
+function updateScanGuide(){
+ if(!pending||!$('scan-photo'))return;
+ const p=pending.pages[previewIndex].scan.points,xy=p.map(([x,y])=>[x*1000,y*1000]);
+ $('scan-dim').setAttribute('d','M0 0H1000V1000H0Z M'+xy.map(q=>q.join(' ')).join('L')+'Z');
+ $('scan-outline').setAttribute('points',xy.map(q=>q.join(',')).join(' '));
+ for(let i=0;i<4;i++){const el=$('corner-'+i);el.style.left=p[i][0]*100+'%';el.style.top=p[i][1]*100+'%'}
+}
+async function renderCrop(){
+ if(!pending||busy)return;busy=true;discardPreview();
+ const page=pending.pages[previewIndex],m=page.scan;
+ openSheet('<div class="sheet-head"><div><span class="eyebrow">DOCUMENT SCANNER</span><h2>スキャン範囲を調整</h2></div>'+closeButton()+'</div>'+intakeStages(1)+'<p class="fine" role="status">画像を準備しています…</p>');
+ let c,img;
+ try{img=await decode(page.original);c=Scanner.oriented(img,m.rotation,1600);const b=await blobFromCanvas(c,'image/jpeg',.90);discardPreview();previewURL=URL.createObjectURL(b);
+  openSheet('<div class="sheet-head"><div><span class="eyebrow">DOCUMENT SCANNER</span><h2>スキャン範囲を調整</h2></div>'+closeButton()+'</div>'+intakeStages(1)+'<p class="scan-instruction">紙の四隅に印を合わせてください。'+(m.found?'紙の輪郭を検出しました。':'全体を選択しています。')+'</p><div class="scan-stage"><div class="scan-photo" id="scan-photo" style="width:min(100%, '+(c.width/c.height*45)+'vh);aspect-ratio:'+c.width+'/'+c.height+'"><img src="'+previewURL+'" alt="読み込んだ原本" draggable="false"><svg class="scan-guide" aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path id="scan-dim" fill="rgba(22,30,26,.45)" fill-rule="evenodd"/><polygon id="scan-outline" fill="none" stroke="#f6ebbf" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'+SCAN_CORNERS.map((n,i)=>'<button type="button" class="scan-handle" id="corner-'+i+'" aria-label="'+n+'の角を調整"></button>').join('')+'</div></div><div class="preview-nav"><button id="crop-prev" '+(previewIndex===0?'disabled':'')+'>前の頁</button><span class="fine">'+(previewIndex+1)+' / '+pending.pages.length+'</span><button id="crop-next" '+(previewIndex===pending.pages.length-1?'disabled':'')+'>次の頁</button></div><div class="scan-tools"><button class="secondary" id="scan-auto">輪郭を自動検出</button><button class="secondary" id="scan-full">画像全体</button><button class="secondary" id="scan-rotate">↻ 回転</button></div><div class="scan-mode"><span class="field-label">画質</span><div class="chip-row">'+SCAN_MODES.map(([id,label])=>'<button class="chip '+(id===m.mode?'active':'')+'" data-scan-mode="'+id+'" aria-pressed="'+(id===m.mode)+'">'+label+'</button>').join('')+'</div></div><p class="fine scan-note">角を動かすと斜めの写真を正面から見た形に補正します。原本は別に保存されます。</p><button class="primary full" id="scan-confirm">スキャンを確定</button>');
+  assignClose();updateScanGuide();
+  const photo=$('scan-photo');
+  function move(i,x,y){
+   const points=m.points.map(q=>q.slice());points[i]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];
+   if(Scanner.valid(points)){m.points=points;m.found=false;updateScanGuide()}
+  }
+  SCAN_CORNERS.forEach((_,i)=>{const h=$('corner-'+i);let drag=null;
+   h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);const r=photo.getBoundingClientRect();drag={id:e.pointerId,x:(e.clientX-r.left)/r.width-m.points[i][0],y:(e.clientY-r.top)/r.height-m.points[i][1]};});
+   h.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const r=photo.getBoundingClientRect();move(i,(e.clientX-r.left)/r.width-drag.x,(e.clientY-r.top)/r.height-drag.y)});
+   h.addEventListener('pointerup',()=>{drag=null});h.addEventListener('pointercancel',()=>{drag=null});h.addEventListener('lostpointercapture',()=>{drag=null});
+   h.addEventListener('keydown',e=>{const dirs={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]};if(dirs[e.key]){e.preventDefault();const [dx,dy]=dirs[e.key];move(i,m.points[i][0]+dx,m.points[i][1]+dy)}})
+  });
+  $('crop-prev').onclick=()=>{previewIndex--;renderCrop()};$('crop-next').onclick=()=>{previewIndex++;renderCrop()};
+  $('scan-full').onclick=()=>{m.points=Scanner.full();m.found=false;updateScanGuide();document.querySelector('.scan-instruction').textContent='画像全体を選択しました。'};
+  $('scan-auto').onclick=()=>{
+   const source=photo.querySelector('img');if(!source.complete||!source.naturalWidth)return;
+   const can=Scanner.oriented(source,0,500),d=Scanner.detect(can);can.width=can.height=1;m.found=d.found;m.points=d.points;updateScanGuide();document.querySelector('.scan-instruction').textContent=d.found?'紙の輪郭を検出しました。必要に応じて四隅を調整してください。':'輪郭を確定できませんでした。四隅を手動で調整してください。';
+  };
+  $('scan-rotate').onclick=()=>{m.rotation=(m.rotation+1)%4;m.points=Scanner.rotatePoints(m.points);renderCrop()};
+  photo.parentElement.parentElement.querySelectorAll('[data-scan-mode]').forEach(el=>el.onclick=()=>{
+   m.mode=el.dataset.scanMode;document.querySelectorAll('[data-scan-mode]').forEach(x=>{const active=x.dataset.scanMode===m.mode;x.classList.toggle('active',active);x.setAttribute('aria-pressed',active)});
+  });
+  $('scan-confirm').onclick=confirmScans;
+ }catch(e){flash('原本を表示できませんでした');closeSheet(true)}finally{if(img)disposeImg(img);if(c)c.width=c.height=1;busy=false}
+}
+async function scanPage(p,style){
+ const img=await decode(p.original);let scanned;
+ try{scanned=Scanner.scan(img,p.scan,2700);return {...p,...await convert(scanned,style)}}finally{disposeImg(img);if(scanned)scanned.width=scanned.height=1}
+}
+async function confirmScans(){
+ if(!pending||busy)return;busy=true;discardPreview();const selected=previewIndex;
+ openSheet('<div class="loading"><span class="loading-mark">'+icon('quill')+'</span><h3>文献を整えています</h3><p id="scan-status" role="status" class="fine">スキャンを補正しています…</p></div>');
+ try{
+  const pages=[];for(let i=0;i<pending.pages.length;i++){$('scan-status').textContent='資料 '+(i+1)+' / '+pending.pages.length+' を補正しています…';await new Promise(r=>setTimeout(r,30));pages.push(await scanPage(pending.pages[i],pending.style))}
+  pending.pages=pages;previewIndex=Math.min(selected,pages.length-1);busy=false;renderReview();
+ }catch(e){busy=false;flash('スキャンに失敗しました。範囲を調整してください');renderCrop()}
+}
+function scanSummary(p){
+ return p.pages.length+' 頁のスキャンが完了しました。'+(p.identified?'資料名・選択した分野を使用しています。':'研究分野を選択してください。')+(p.duplicate?'　重複 '+p.duplicate+'枚を除外。':'')+(p.rejected?'　読込不可 '+p.rejected+'枚を除外。':'');
 }
 let previewURL=null;
 function discardPreview(){if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
 function calcXP(pending){const novelty=counts()[pending.field]?0:20;return 30*pending.pages.length+novelty+({notes:0,practice:5,derivation:10,experiment:15}[pending.activity]||0)}
-function updatePreview(){discardPreview();const p=pending.pages[previewIndex];previewURL=URL.createObjectURL(pending.style==='original'?p.original:p.converted);$('preview-img').src=previewURL;$('page-ind').textContent=(previewIndex+1)+' / '+pending.pages.length;$('prev-preview').disabled=previewIndex===0;$('next-preview').disabled=previewIndex===pending.pages.length-1}
+function updatePreview(){discardPreview();const p=pending.pages[previewIndex];previewURL=URL.createObjectURL(p.converted);$('preview-img').src=previewURL;$('page-ind').textContent=(previewIndex+1)+' / '+pending.pages.length;$('prev-preview').disabled=previewIndex===0;$('next-preview').disabled=previewIndex===pending.pages.length-1}
 function updateReviewXP(){if($('review-xp'))$('review-xp').textContent='+'+calcXP(pending)+' EXP'}
 function renderReview(){if(!pending)return;
- openSheet('<div class="sheet-head"><div><span class="eyebrow">DOCUMENT PREVIEW</span><h2>文献の確認</h2></div>'+closeButton()+'</div>'+intakeStages(1)+'<div class="preview-frame"><img id="preview-img" alt="変換した研究文献"></div><div class="preview-nav"><button id="prev-preview">前の頁</button><span class="fine" id="page-ind"></span><button id="next-preview">次の頁</button></div><div class="chip-row" id="style-options">'+Object.entries(styles).map(([id,s])=>'<button class="chip '+(pending.style===id?'active':'')+'" data-style="'+id+'">'+s.label+'</button>').join('')+'</div><div class="preview-status" id="classification">'+esc(ocrSummary(pending))+'</div>'+'<details class="optional-fields ocr-result"><summary>読み取った文字を確認・修正</summary><p class="fine">誤認識を修正したり、端末の文字認識結果を貼り付けたりできます。原本は変更されません。</p><textarea id="ocr-result-text" rows="6" maxlength="500000" aria-label="OCR読み取り結果" placeholder="読み取れなかった文字を入力">'+esc(pending.ocrText)+'</textarea><button class="secondary full" type="button" id="ocr-reclassify">修正した文字から分野を再判定</button></details>'+'<div class="form-group"><label class="field-label" for="title-input">資料名</label><input type="text" id="title-input" maxlength="100" value="'+esc(pending.title)+'"></div><div class="form-group"><label class="field-label" for="field-input">研究分野</label><select id="field-input">'+FIELDS.map(f=>'<option value="'+f.id+'" '+(f.id===pending.field?'selected':'')+'>'+f.name+'</option>').join('')+'</select></div><details class="optional-fields"><summary>学習活動・検索タグの詳細</summary><div class="form-group"><label class="field-label" for="activity-input">学習活動</label><select id="activity-input"><option value="notes">講義・学習ノート</option><option value="practice">問題演習</option><option value="derivation">公式の導出・証明</option><option value="experiment">実験・観測</option></select></div><div class="form-group"><label class="field-label" for="tags-input">検索タグ（読点やカンマで区切る）</label><input type="text" id="tags-input" placeholder="例：コリオリ力、回転座標系" value="'+esc(pending.tags.join('、'))+'"></div></details><div class="review-actions"><div class="reward"><div><b>獲得経験値</b><div class="fine">資料枚数・初分野・活動種類で計算</div></div><strong id="review-xp"></strong></div><button class="primary full" id="save-doc">研究成果として保存</button></div>');
- assignClose();$('activity-input').value=pending.activity;$('ocr-result-text').oninput=e=>{pending.ocrText=e.target.value;};$('ocr-reclassify').onclick=()=>{pending.ocrText=cleanOCRText($('ocr-result-text').value);const m=classify(pending.ocrText);if(m.field==='other'){$('classification').textContent='分野を特定できませんでした。研究分野を選択してください。';return}pending.field=m.field;pending.fieldManual=true;pending.tags=m.tags;$('field-input').value=m.field;$('tags-input').value=m.tags.join('、');$('classification').textContent='修正した文字から研究分野を再判定しました。';updateReviewXP()};$('prev-preview').onclick=()=>{previewIndex--;updatePreview()};$('next-preview').onclick=()=>{previewIndex++;updatePreview()};$('title-input').oninput=e=>{pending.title=e.target.value;const m=classify(pending.title+' '+pending.ocrText);if(m.field!=='other'&&!pending.fieldManual){pending.field=m.field;$('field-input').value=m.field;pending.tags=m.tags;$('tags-input').value=m.tags.join('、');updateReviewXP();$('classification').textContent='資料名・読み取れた文字から分類しました。'}};$('field-input').onchange=e=>{pending.field=e.target.value;pending.fieldManual=true;updateReviewXP()};$('activity-input').onchange=e=>{pending.activity=e.target.value;updateReviewXP()};$('tags-input').oninput=e=>pending.tags=e.target.value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean).slice(0,15);$('save-doc').onclick=saveDoc;
+ openSheet('<div class="sheet-head"><div><span class="eyebrow">DOCUMENT PREVIEW</span><h2>文献の確認</h2></div>'+closeButton()+'</div>'+intakeStages(2)+'<div class="preview-frame"><img id="preview-img" alt="変換した研究文献"></div><div class="preview-nav"><button id="prev-preview">前の頁</button><span class="fine" id="page-ind"></span><button id="next-preview">次の頁</button></div><div class="chip-row" id="style-options">'+Object.entries(styles).map(([id,s])=>'<button class="chip '+(pending.style===id?'active':'')+'" data-style="'+id+'">'+s.label+'</button>').join('')+'</div><div class="preview-status" id="classification">'+esc(scanSummary(pending))+'</div>'+'<button class="secondary full scan-edit" id="scan-edit">スキャン範囲・向き・画質を調整</button>'+'<div class="form-group"><label class="field-label" for="title-input">資料名</label><input type="text" id="title-input" maxlength="100" value="'+esc(pending.title)+'"></div><div class="form-group"><label class="field-label" for="field-input">研究分野</label><select id="field-input">'+FIELDS.map(f=>'<option value="'+f.id+'" '+(f.id===pending.field?'selected':'')+'>'+f.name+'</option>').join('')+'</select></div><details class="optional-fields"><summary>学習活動・検索タグの詳細</summary><div class="form-group"><label class="field-label" for="activity-input">学習活動</label><select id="activity-input"><option value="notes">講義・学習ノート</option><option value="practice">問題演習</option><option value="derivation">公式の導出・証明</option><option value="experiment">実験・観測</option></select></div><div class="form-group"><label class="field-label" for="tags-input">検索タグ（読点やカンマで区切る）</label><input type="text" id="tags-input" placeholder="例：コリオリ力、回転座標系" value="'+esc(pending.tags.join('、'))+'"></div></details><div class="review-actions"><div class="reward"><div><b>獲得経験値</b><div class="fine">資料枚数・初分野・活動種類で計算</div></div><strong id="review-xp"></strong></div><button class="primary full" id="save-doc">研究成果として保存</button></div>');
+ assignClose();$('activity-input').value=pending.activity;$('scan-edit').onclick=renderCrop;$('prev-preview').onclick=()=>{previewIndex--;updatePreview()};$('next-preview').onclick=()=>{previewIndex++;updatePreview()};$('title-input').oninput=e=>{pending.title=e.target.value;const m=classify(pending.title);if(m.field!=='other'&&!pending.fieldManual){pending.field=m.field;$('field-input').value=m.field;pending.tags=m.tags;$('tags-input').value=m.tags.join('、');updateReviewXP();$('classification').textContent='資料名から研究分野を候補として表示しました。'}};$('field-input').onchange=e=>{pending.field=e.target.value;pending.fieldManual=true;updateReviewXP()};$('activity-input').onchange=e=>{pending.activity=e.target.value;updateReviewXP()};$('tags-input').oninput=e=>pending.tags=e.target.value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean).slice(0,15);$('save-doc').onclick=saveDoc;
  $('style-options').querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>changeStyle(b.dataset.style));updatePreview();updateReviewXP();
 }
 async function changeStyle(next){if(busy||!pending||pending.style===next)return;busy=true;let btn=$('save-doc');btn.disabled=true;$('style-options').querySelectorAll('button').forEach(b=>b.disabled=true);try{
- let pages=[];for(const p of pending.pages){let img=await decode(p.original);try{pages.push({...p,...await convert(img,next)})}finally{disposeImg(img)}}
+ let pages=[];for(const p of pending.pages){pages.push(await scanPage(p,next))}
  pending.pages=pages;pending.style=next;updatePreview();$('style-options').querySelectorAll('[data-style]').forEach(b=>b.classList.toggle('active',b.dataset.style===next));
  }catch(e){flash('文献デザインの変更に失敗しました')}finally{busy=false;btn.disabled=false;$('style-options').querySelectorAll('button').forEach(b=>b.disabled=false)}}
 async function saveDoc(){
  if(busy||!pending)return;if(!db){flash('端末の保存領域を利用できません');return}if(!pending.title.trim()){flash('資料名を入力してください');return}busy=true;$('save-doc').disabled=true;$('save-doc').textContent='収蔵しています…';
  const oldCounts=counts(),oldLevel=level(),f=getField(pending.field),xp=calcXP(pending),doc={id:uid(),date:Date.now(),title:pending.title.trim(),field:pending.field,tags:pending.tags,activity:pending.activity,style:pending.style,sample:pending.sample,ocrText:pending.ocrText,pages:pending.pages,xp};
  try{await dbRequest('readwrite',s=>s.put(doc));records.unshift(doc);busy=false;pending=null;discardPreview();refresh();setTab('world');const n=counts()[f.id];const newIslands=activeCombos(counts()).filter(a=>!activeCombos(oldCounts).some(b=>a.id===b.id));const newLand=!oldCounts[f.id],expanded=n===3||n===6;const levelUp=level()>oldLevel;
- openSheet('<div class="reward-letter"><div class="sheet-head"><span class="eyebrow">RESEARCH COMPLETE</span>'+closeButton()+'</div>'+intakeStages(2)+'<div class="seal">'+icon('seal')+'</div><h2>'+ (newLand?'新しい地域を発見！':expanded?'研究施設が発展！':'研究成果を収蔵しました')+'</h2><div class="facility-icon">'+facilityArtwork(f,n>=6?3:n>=3?2:1)+'</div><h3>'+esc(f.facility)+'</h3><p class="fine">'+esc(doc.title)+' が文献資料庫に加わりました。'+(levelUp?' 研究者レベルが上昇しました。':'')+(newIslands.length?' 学際研究により「'+newIslands.map(i=>esc(i.facility)).join('・')+'」が誕生しました！':'')+'</p><div class="bigxp">+'+xp+' EXP</div><button class="primary full" id="reward-map">世界を見に行く</button><button class="secondary full" id="reward-doc">収蔵された文献を読む</button></div>');assignClose();$('reward-map').onclick=()=>{closeSheet();focusSite(newIslands[0]?.id||f.id)};$('reward-doc').onclick=()=>{closeSheet();openDoc(doc.id)};
+ openSheet('<div class="reward-letter"><div class="sheet-head"><span class="eyebrow">RESEARCH COMPLETE</span>'+closeButton()+'</div>'+intakeStages(3)+'<div class="seal">'+icon('seal')+'</div><h2>'+ (newLand?'新しい地域を発見！':expanded?'研究施設が発展！':'研究成果を収蔵しました')+'</h2><div class="facility-icon">'+facilityArtwork(f,n>=6?3:n>=3?2:1)+'</div><h3>'+esc(f.facility)+'</h3><p class="fine">'+esc(doc.title)+' が文献資料庫に加わりました。'+(levelUp?' 研究者レベルが上昇しました。':'')+(newIslands.length?' 学際研究により「'+newIslands.map(i=>esc(i.facility)).join('・')+'」が誕生しました！':'')+'</p><div class="bigxp">+'+xp+' EXP</div><button class="primary full" id="reward-map">世界を見に行く</button><button class="secondary full" id="reward-doc">収蔵された文献を読む</button></div>');assignClose();$('reward-map').onclick=()=>{closeSheet();focusSite(newIslands[0]?.id||f.id)};$('reward-doc').onclick=()=>{closeSheet();openDoc(doc.id)};
  }catch(e){busy=false;$('save-doc').disabled=false;$('save-doc').textContent='研究成果として保存';flash('保存できませんでした。端末の空き容量を確認してください')}
 }
 async function makeSample(){const c=document.createElement('canvas');c.width=900;c.height=1180;const ctx=c.getContext('2d');ctx.fillStyle='#fafafa';ctx.fillRect(0,0,900,1180);ctx.strokeStyle='#e5e5e5';ctx.lineWidth=1;for(let y=88;y<1160;y+=52){ctx.beginPath();ctx.moveTo(44,y);ctx.lineTo(856,y);ctx.stroke()}ctx.fillStyle='#45494b';ctx.font='34px serif';ctx.fillText('回転座標系の運動方程式',68,67);ctx.font='26px serif';const lines=['角速度 Ω で回転する座標系を考える。','ベクトル A の時間微分は','(dA/dt)₁ = (dA/dt)₂ + Ω × A','','位置ベクトル r に適用すると、','v₁ = v₂ + Ω × r','','加速度はさらに微分して、','a₁ = a₂ + 2Ω × v₂','       + Ω × (Ω × r) + Ω̇ × r','','よって回転系の運動方程式は、','ma₂ = F − 2mΩ × v₂','       − mΩ × (Ω × r) − mΩ̇ × r','','第2項がコリオリ力である。'];lines.forEach((t,i)=>ctx.fillText(t,70,126+i*52));ctx.fillStyle='#7c8674';ctx.font='20px serif';ctx.fillText('サンプル文献 / SAMPLE DOCUMENT',68,1118);const b=await blobFromCanvas(c);const file=new File([b],'コリオリ力の導出.png',{type:'image/png'});processFiles([file],'mechanics',true)}
@@ -216,7 +257,7 @@ function renderReader(){if(!reading)return;disposeReader();const p=reading.pages
  $('image-view').addEventListener('touchend',e=>{if(pinchD){pinchD=0;return}if(readScale===1&&e.changedTouches[0]){const dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx<0&&readPage<reading.pages.length-1){readPage++;renderReader()}else if(dx>0&&readPage>0){readPage--;renderReader()}}}}, {passive:true});
 }
 function readerZoom(){const img=$('read-img'),view=$('image-view');if(!img||!img.naturalWidth)return;const w=Math.min(view.clientWidth-24,(view.clientHeight-24)*img.naturalWidth/img.naturalHeight);img.style.width=(w*readScale)+'px';img.style.maxWidth='none';img.style.maxHeight='none';img.style.height='auto';view.style.placeItems=readScale===1?'center':'start'}
-function showDocDetail(doc){closeReader();openSheet('<div class="sheet-head"><h2>文献情報</h2>'+closeButton()+'</div><h3>'+esc(doc.title)+'</h3><div class="stat-line"><span>研究分野</span><span>'+esc(getField(doc.field).name)+'</span></div><div class="stat-line"><span>登録日</span><span>'+dateLabel(doc.date)+'</span></div><div class="stat-line"><span>経験値</span><strong>+'+doc.xp+' EXP</strong></div><div class="chip-row">'+doc.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>'+(doc.ocrText?'<details class="optional-fields ocr-result"><summary>読み取った文字</summary><textarea rows="6" readonly aria-label="OCR読み取り結果">'+esc(doc.ocrText)+'</textarea></details>':'')+'<div class="spaced" style="margin-top:15px"><button class="primary full" id="detail-read">文献に戻る</button><button class="secondary full" id="download-original">原本をダウンロード（先頭頁）</button><button class="danger full" id="delete-doc">研究資料を削除</button></div>');assignClose();$('detail-read').onclick=()=>{closeSheet();openDoc(doc.id)};$('download-original').onclick=()=>downloadBlob(doc.pages[0].original,doc.pages[0].name||doc.title);$('delete-doc').onclick=async()=>{if(!confirm('この文献を削除すると対応する経験値・世界の発展も取り消されます。削除しますか？'))return;try{await dbRequest('readwrite',s=>s.delete(doc.id));records=records.filter(r=>r.id!==doc.id);closeSheet();refresh();flash('文献を削除しました')}catch{flash('削除できませんでした')}}}
+function showDocDetail(doc){closeReader();openSheet('<div class="sheet-head"><h2>文献情報</h2>'+closeButton()+'</div><h3>'+esc(doc.title)+'</h3><div class="stat-line"><span>研究分野</span><span>'+esc(getField(doc.field).name)+'</span></div><div class="stat-line"><span>登録日</span><span>'+dateLabel(doc.date)+'</span></div><div class="stat-line"><span>経験値</span><strong>+'+doc.xp+' EXP</strong></div><div class="chip-row">'+doc.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>'+(doc.ocrText?'<details class="optional-fields ocr-result"><summary>以前の文字認識結果</summary><textarea rows="6" readonly aria-label="OCR読み取り結果">'+esc(doc.ocrText)+'</textarea></details>':'')+'<div class="spaced" style="margin-top:15px"><button class="primary full" id="detail-read">文献に戻る</button><button class="secondary full" id="download-original">原本をダウンロード（先頭頁）</button><button class="danger full" id="delete-doc">研究資料を削除</button></div>');assignClose();$('detail-read').onclick=()=>{closeSheet();openDoc(doc.id)};$('download-original').onclick=()=>downloadBlob(doc.pages[0].original,doc.pages[0].name||doc.title);$('delete-doc').onclick=async()=>{if(!confirm('この文献を削除すると対応する経験値・世界の発展も取り消されます。削除しますか？'))return;try{await dbRequest('readwrite',s=>s.delete(doc.id));records=records.filter(r=>r.id!==doc.id);closeSheet();refresh();flash('文献を削除しました')}catch{flash('削除できませんでした')}}}
 function downloadBlob(b,name){const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),10000)}
 function toDataURL(b){return new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
 function fromDataURL(s){const comma=s.indexOf(',');if(comma<0||!s.startsWith('data:'))throw Error();const type=s.slice(5,comma).split(';')[0],raw=atob(s.slice(comma+1)),arr=new Uint8Array(raw.length);for(let i=0;i<arr.length;i++)arr[i]=raw.charCodeAt(i);return new Blob([arr],{type})}
