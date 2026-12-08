@@ -42,24 +42,38 @@ function createOCRSession(report=()=>{}){
    // An initialization that completes after skip/timeout must release its worker.
    p.then(w=>{if(stopped||failed)Promise.resolve(w.terminate()).catch(()=>{});},()=>{});
    worker=await bounded(p,90000);
-   await bounded(worker.setParameters({tessedit_pageseg_mode:'3',preserve_interword_spaces:'0',user_defined_dpi:'200'}),10000);
+   await bounded(worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'0',user_defined_dpi:'200'}),10000);
    return worker;
   })();return init;
  }
  async function read(canvas){
   if(skipped)return {text:'',status:'skipped'};
   if(failed||stopped)return {text:'',status:'error'};
-  // Native OCR is optional. Empty or failed native recognition falls back to WASM.
-  if(typeof globalThis.TextDetector==='function'){
-   try{report('端末の文字認識を試しています…',null);let result=await ocrDeadline(new TextDetector().detect(canvas),3500,stopSignal);let text=cleanOCRText(result.map(r=>r.rawValue||'').join('\n'));if(text.length>=4)return {text,status:'read',engine:'native'}}catch{}
-  }
-  if(skipped)return {text:'',status:'skipped'};
+  // The bundled Japanese/English engine is primary. The optional device
+  // detector is only a last resort, since it can omit non-Latin writing.
   try{
    phase='loading';const w=await getWorker();if(stopped)return {text:'',status:'skipped'};
    phase='reading';report('画像の文字を読み取っています…',0);
-   const {data}=await bounded(w.recognize(canvas),75000);
-   const text=cleanOCRText(data?.text);return {text,status:text?'read':'empty',engine:'local'};
-  }catch(err){if(skipped)return {text:'',status:'skipped'};failed=true;terminate();return {text:'',status:'error'}}
+   await bounded(w.setParameters({tessedit_pageseg_mode:'6'}),10000);
+   let {data}=await bounded(w.recognize(canvas),75000);
+   let text=cleanOCRText(data?.text);
+   // Sparse diagrams sometimes need different segmentation. Retry only
+   // when the first pass yielded essentially no readable text.
+   if(text.length<3&&!stopped){
+    await bounded(w.setParameters({tessedit_pageseg_mode:'11'}),10000);
+    const second=await bounded(w.recognize(canvas),45000);
+    const other=cleanOCRText(second.data?.text);
+    if(other.length>text.length)text=other;
+   }
+   if(text)return {text,status:'read',engine:'local'};
+   return {text:'',status:'empty',engine:'local'};
+  }catch(err){
+   if(skipped)return {text:'',status:'skipped'};failed=true;terminate();
+   if(typeof globalThis.TextDetector==='function'){
+    try{report('端末の文字認識を試しています…',null);let result=await ocrDeadline(new TextDetector().detect(canvas),3500,stopSignal);let text=cleanOCRText(result.map(r=>r.rawValue||'').join('\n'));if(text)return {text,status:'read',engine:'native'}}catch{}
+   }
+   return {text:'',status:skipped?'skipped':'error'}
+  }
  }
  return {read,skip,close};
 }
