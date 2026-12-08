@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#233a38">
+<title>知の地図 | Scholar's Atlas</title><meta name="description" content="学んだことが、世界を広げる。"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="app">
+<header class="masthead">
+<div class="brand"><span class="brand-mark" data-icon="seal" aria-hidden="true"></span><div><h1>知の地図</h1></div></div>
+<button id="profile-short" class="rank-button" aria-label="研究者プロフィール"><span id="level-label">研究生・Lv.1</span><span class="xp-track"><i id="xp-fill"></i></span><small id="xp-label">0 / 100 EXP</small></button>
+</header>
+<main id="main" class="main">
+<section id="world" class="screen world active">
+<div class="map-heading"><div><span class="chapter-label">第一章</span><h2>始まりの学術領</h2></div><button class="map-count" id="map-progress" data-open="journal">0 / 8 地域発見</button></div>
+<div id="map-stage" class="map-stage"><svg id="map" role="group" aria-label="学術世界の地図" xmlns="http://www.w3.org/2000/svg"></svg><div class="map-controls"><button id="zoom-in" aria-label="拡大">＋</button><button id="zoom-out" aria-label="縮小">−</button><button id="center-map" aria-label="地図の中央に戻る">⌖</button></div><div class="map-legend"><i></i> 研究施設 <i class="ghost"></i> 未踏地域</div></div>
+<div class="world-note" id="world-note"><span class="tiny-seal">✦</span><div><b>研究を始めよう</b><p>ノートを取り込むと、新しい土地が姿を現します。</p></div></div>
+</section>
+<section id="library" class="screen page archive-page">
+<header class="tab-heading archive-heading"><div><p class="tab-kicker">学術文献の収蔵庫</p><h2>文献資料庫</h2><p class="tab-lead">学びの成果を読み返す場所。</p></div><span class="tab-art" aria-hidden="true"><img src="icon-reading-room.svg" alt=""></span></header>
+<div class="archive-tools">
+ <div class="archive-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.3" cy="10.3" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m15 15 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="query" type="search" placeholder="資料名・タグで検索" aria-label="文献を検索"></div>
+ <div class="archive-toolbar"><select id="filter" aria-label="研究分野"><option value="">すべての分野</option></select><div class="archive-view" role="group" aria-label="文献の表示形式"><button id="shelf-view" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v14H4zM14 4h6v14h-6zM3 20h18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>資料棚</button><button id="index-view" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>目録</button></div></div>
+</div>
+<div class="catalogue-heading"><h3>収蔵文献</h3><span id="archive-count" aria-live="polite">0 冊</span></div><div id="documents" class="document-list"></div>
+</section>
+<section id="journal" class="screen page journal-page">
+<header class="tab-heading journal-heading"><div><p class="tab-kicker">日々の学問の記録</p><h2>研究日誌</h2><p class="tab-lead">一つ一つの研究が、世界の歴史になる。</p></div><span class="tab-art" aria-hidden="true"><img src="icon-diary-desk.svg" alt=""></span></header>
+<div id="journal-content"></div>
+</section>
+<section id="profile" class="screen page profile-page">
+<header class="tab-heading researcher-heading"><div><p class="tab-kicker">学術世界の旅人</p><h2>研究者の手帳</h2><p class="tab-lead">これまでの学びと、次の目標。</p></div><span class="tab-art" aria-hidden="true"><img src="icon-credential.svg" alt=""></span></header>
+<div id="profile-content"></div>
+</section>
+</main>
+<nav class="nav" aria-label="メインナビゲーション">
+<button class="nav-item selected" data-tab="world" aria-current="page"><span class="nav-icon" data-icon="map"></span><small>世界</small></button>
+<button class="nav-item" data-tab="library"><span class="nav-icon" data-icon="book"></span><small>文献</small></button>
+<button id="add-btn" class="nav-add" aria-label="資料を取り込む"><span class="add-illustration" data-icon="scan"></span><small>登録</small></button>
+<button class="nav-item" data-tab="journal"><span class="nav-icon" data-icon="journal"></span><small>活動</small></button>
+<button class="nav-item" data-tab="profile"><span class="nav-icon" data-icon="person"></span><small>研究者</small></button>
+</nav>
+</div>
+<div class="modal-backdrop" id="overlay" hidden></div>
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" hidden><div class="sheet-grip"></div><div class="sheet-scroll" id="sheet-content"></div></section>
+<div id="reader" class="reader" hidden></div>
+<div id="toast" class="toast" hidden aria-live="polite"></div>
+<input id="file-picker" type="file" accept="image/*" multiple hidden><input id="camera-picker" type="file" accept="image/*" capture="environment" hidden>
+<script src="world.js"></script><script src="app.js"></script>
+</body></html>
