@@ -9,3 +9,11 @@ SHA-256 of decompressed models:
 - eng: 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
 
 All OCR computation happens in a local browser Web Worker. The dependencies and language data are served from this repository; images are not sent to an OCR server.
+
+
+## PaddleOCR.js (optional high-accuracy recognition)
+
+- PaddleOCR.js 0.4.2 / PP-OCRv5: Apache-2.0, https://github.com/PaddlePaddle/PaddleOCR
+- ONNX Runtime Web: MIT, https://github.com/microsoft/onnxruntime
+- OpenCV.js: Apache-2.0, https://github.com/opencv/opencv
+- The official CDN SDK, worker bundle, runtime and public model assets are downloaded for local inference. User images are not submitted to a recognition service.
